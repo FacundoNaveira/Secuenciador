@@ -1,0 +1,26 @@
+# Antigravity Obsidian Symlink
+.antigravity
+.antigravity/
+
+# Variables de entorno locales
+.env
+.env.local
+.env.*.local
+
+# Compilación Arduino CLI / PlatformIO / C
+build/
+.pio/
+*.hex
+*.elf
+*.bin
+*.eep
+*.lss
+*.map
+*.o
+*.d
+
+# Editores y Sistema Operativo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
