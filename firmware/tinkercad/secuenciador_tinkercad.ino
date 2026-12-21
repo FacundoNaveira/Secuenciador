@@ -26,7 +26,7 @@ const int PIN_CH3 = 4;
 const int PIN_CH4 = 5;
 const int CHANNEL_PINS[4] = { 2, 3, 4, 5 };
 
-const int PIN_POT_SPEED   = A0;
+const int PIN_POT_SPEED   = A0; // Potenciometro 10kOhm (Izq: GND | Centro: A0 | Der: 5V -> giro horario acelera)
 const int PIN_SW_BLACKOUT = 6;
 const int PIN_BTN_FULL_ON = 7;
 const int PIN_BTN_PATTERN = 8;

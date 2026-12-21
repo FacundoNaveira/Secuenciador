@@ -9,7 +9,7 @@ static const uint8_t PIN_CH4 = 5; // D5 -> bit 3 (1000)
 
 static const uint8_t CHANNEL_PINS[4] = { PIN_CH1, PIN_CH2, PIN_CH3, PIN_CH4 };
 
-static const uint8_t PIN_POT_SPEED    = A0; // Potenciometro 10kOhm (5V - A0 - GND)
+static const uint8_t PIN_POT_SPEED    = A0; // Potenciometro 10kOhm (Izq: GND | Centro: A0 | Der: 5V -> giro horario acelera)
 static const uint8_t PIN_SW_BLACKOUT  = 6;  // D6 (INPUT_PULLUP: cerrado a GND = Blackout activo)
 static const uint8_t PIN_BTN_FULL_ON  = 7;  // D7 (INPUT_PULLUP: pulsado a GND = Full On momentaneo)
 static const uint8_t PIN_BTN_PATTERN  = 8;  // D8 (INPUT_PULLUP: pulsado a GND = Ciclar patron)
