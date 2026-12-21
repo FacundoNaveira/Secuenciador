@@ -80,6 +80,16 @@ int main() {
   assert(arduino_mock::digitalStates[PIN_CH3] == LOW);
   assert(arduino_mock::digitalStates[PIN_CH4] == HIGH);
 
+  // 6. Validacion directa de clamping e interpolacion en 32 bits
+  assert(isPotentiometerFrozen(-10) == true);
+  assert(isPotentiometerFrozen(49) == true);
+  assert(isPotentiometerFrozen(50) == false);
+  assert(isPotentiometerFrozen(2000) == false);
+  assert(computeStepIntervalMs(-5) == MAX_STEP_MS);
+  assert(computeStepIntervalMs(50) == MAX_STEP_MS);
+  assert(computeStepIntervalMs(1023) == MIN_STEP_MS);
+  assert(computeStepIntervalMs(2000) == MIN_STEP_MS);
+
   std::printf("ALL TINKERCAD SKETCH INTEGRATION TESTS PASSED\n");
   return 0;
 }
