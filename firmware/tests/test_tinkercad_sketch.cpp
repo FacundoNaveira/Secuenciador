@@ -1,78 +1,12 @@
+#include <Arduino.h>
 #include <cassert>
-#include <cstdint>
 #include <cstdio>
 
-// ============================================================================
-// Mock minimalista de Arduino.h para probar secuenciador_tinkercad.ino en g++
-// ============================================================================
-constexpr uint8_t LOW = 0;
-constexpr uint8_t HIGH = 1;
-constexpr uint8_t OUTPUT = 1;
-constexpr uint8_t INPUT_PULLUP = 2;
-constexpr uint8_t A0 = 14;
-
-namespace arduino_mock {
-
-uint8_t pinModes[20] = {0};
-uint8_t digitalStates[20] = {HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH,
-                             HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH, HIGH};
-uint16_t analogValues[20] = {0};
-uint32_t currentMillis = 0;
-unsigned long serialBaud = 0;
-
-void reset() {
-  for (uint8_t i = 0; i < 20; ++i) {
-    pinModes[i] = 0;
-    digitalStates[i] = HIGH; // INPUT_PULLUP por defecto
-    analogValues[i] = 0;
-  }
-  currentMillis = 0;
-  serialBaud = 0;
-}
-
-} // namespace arduino_mock
-
-inline void pinMode(uint8_t pin, uint8_t mode) {
-  if (pin < 20) {
-    arduino_mock::pinModes[pin] = mode;
-  }
-}
-
-inline void digitalWrite(uint8_t pin, uint8_t val) {
-  if (pin < 20) {
-    arduino_mock::digitalStates[pin] = val;
-  }
-}
-
-inline int digitalRead(uint8_t pin) {
-  if (pin < 20) {
-    return arduino_mock::digitalStates[pin];
-  }
-  return HIGH;
-}
-
-inline int analogRead(uint8_t pin) {
-  if (pin < 20) {
-    return arduino_mock::analogValues[pin];
-  }
-  return 0;
-}
-
-inline uint32_t millis() {
-  return arduino_mock::currentMillis;
-}
-
-struct MockSerial {
-  void begin(unsigned long baud) { arduino_mock::serialBaud = baud; }
-  void print(const char*) {}
-  void print(char) {}
-  void print(uint8_t) {}
-  void print(uint16_t) {}
-  void print(int) {}
-  void println(int) {}
-} Serial;
-
+#ifdef TINKERCAD_INO_PATH
+#include TINKERCAD_INO_PATH
+#else
 #include "../tinkercad/secuenciador_tinkercad.ino"
+#endif
 
 int main() {
   arduino_mock::reset();

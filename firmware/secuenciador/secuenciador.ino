@@ -2,35 +2,33 @@
 #include "sequencer_core.h"
 
 // Pinout Oficial Club Fortin Barracas (Arduino Uno / Nano)
-constexpr uint8_t PIN_CH1 = 2; // D2 -> bit 0 (0001)
-constexpr uint8_t PIN_CH2 = 3; // D3 -> bit 1 (0010)
-constexpr uint8_t PIN_CH3 = 4; // D4 -> bit 2 (0100)
-constexpr uint8_t PIN_CH4 = 5; // D5 -> bit 3 (1000)
+static const uint8_t PIN_CH1 = 2; // D2 -> bit 0 (0001)
+static const uint8_t PIN_CH2 = 3; // D3 -> bit 1 (0010)
+static const uint8_t PIN_CH3 = 4; // D4 -> bit 2 (0100)
+static const uint8_t PIN_CH4 = 5; // D5 -> bit 3 (1000)
 
-constexpr uint8_t CHANNEL_PINS[4] = { PIN_CH1, PIN_CH2, PIN_CH3, PIN_CH4 };
+static const uint8_t CHANNEL_PINS[4] = { PIN_CH1, PIN_CH2, PIN_CH3, PIN_CH4 };
 
-constexpr uint8_t PIN_POT_SPEED    = A0; // Potenciometro 10kOhm (5V - A0 - GND)
-constexpr uint8_t PIN_SW_BLACKOUT  = 6;  // D6 (INPUT_PULLUP: cerrado a GND = Blackout activo)
-constexpr uint8_t PIN_BTN_FULL_ON  = 7;  // D7 (INPUT_PULLUP: pulsado a GND = Full On momentaneo)
-constexpr uint8_t PIN_BTN_PATTERN  = 8;  // D8 (INPUT_PULLUP: pulsado a GND = Ciclar patron)
+static const uint8_t PIN_POT_SPEED    = A0; // Potenciometro 10kOhm (5V - A0 - GND)
+static const uint8_t PIN_SW_BLACKOUT  = 6;  // D6 (INPUT_PULLUP: cerrado a GND = Blackout activo)
+static const uint8_t PIN_BTN_FULL_ON  = 7;  // D7 (INPUT_PULLUP: pulsado a GND = Full On momentaneo)
+static const uint8_t PIN_BTN_PATTERN  = 8;  // D8 (INPUT_PULLUP: pulsado a GND = Ciclar patron)
 
 // Configuracion de Seguridad Electrica
-constexpr bool ENABLE_FULL_ON     = true;  // En Tinkercad true; en 220V real validar termica primero
-constexpr bool ACTIVE_LOW_OUTPUTS = false; // false = HIGH enciende (LEDs Tinkercad / SSR DC+); true para modulos rele active-low
-constexpr bool ENABLE_SERIAL_LOG  = true;  // Telemetria no bloqueante cada cambio de mascara/patron (9600 baud)
+static const bool ENABLE_FULL_ON     = true;  // En Tinkercad true; en 220V real validar termica primero
+static const bool ACTIVE_LOW_OUTPUTS = false; // false = HIGH enciende (LEDs Tinkercad / SSR DC+); true para modulos rele active-low
+static const bool ENABLE_SERIAL_LOG  = true;  // Telemetria no bloqueante cada cambio de mascara/patron (9600 baud)
 
-namespace {
-
-const sequencer::SequencerConfig gConfig = {
+static const sequencer::SequencerConfig gConfig = {
   ENABLE_FULL_ON,
   ACTIVE_LOW_OUTPUTS,
   sequencer::DEBOUNCE_MS
 };
 
-sequencer::SequencerState gState;
-uint8_t gLastLoggedMask = 0xFF;
-sequencer::PatternMode gLastLoggedPattern = sequencer::PATTERN_COUNT;
-bool gLastLoggedFrozen = false;
+static sequencer::SequencerState gState;
+static uint8_t gLastLoggedMask = 0xFF;
+static sequencer::PatternMode gLastLoggedPattern = sequencer::PATTERN_COUNT;
+static bool gLastLoggedFrozen = false;
 
 void logStateIfChanged(uint8_t logicalMask) {
   if (!ENABLE_SERIAL_LOG) {
@@ -57,8 +55,6 @@ void logStateIfChanged(uint8_t logicalMask) {
   Serial.print(" FRZ:");
   Serial.println(gState.isFrozen ? 1 : 0);
 }
-
-} // namespace
 
 void writeOutputsMask(uint8_t physicalMask) {
   for (uint8_t i = 0; i < sequencer::CHANNEL_COUNT; ++i) {
