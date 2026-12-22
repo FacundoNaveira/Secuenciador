@@ -35,7 +35,7 @@ const FRAGMENT_SHADER = /* glsl */ `
   uniform vec3 uFallbackWood;
   uniform float uHasTexture;
   uniform vec4 uBulbs[105];
-  uniform vec2 uFlorones[10];
+  uniform vec4 uFlorones[10];
   uniform vec4 uChannelLevels;
   uniform float uFloronLevel;
   uniform float uAmbientLevel;
@@ -46,10 +46,10 @@ const FRAGMENT_SHADER = /* glsl */ `
   void main() {
     vec3 texColor = texture2D(uParquetMap, vUv * vec2(5.0, 10.0)).rgb;
     vec3 woodAlbedo = mix(uFallbackWood, texColor, uHasTexture);
-    float plankVar = dot(woodAlbedo, vec3(0.299, 0.587, 0.114));
 
     vec3 V = normalize(cameraPosition - vWorldPos);
-    float fresnel = 0.65 + 2.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 2.0);
+    float grazing = 1.0 - clamp(V.y, 0.0, 1.0);
+    float fresnel = 0.65 + 2.10 * pow(grazing, 2.0);
     vec3 totalDiffuse = woodAlbedo * uAmbientLevel;
     vec3 totalSpecular = vec3(0.0);
 
@@ -64,48 +64,54 @@ const FRAGMENT_SHADER = /* glsl */ `
             : uChannelLevels.w;
 
       if (lvl > 0.005) {
-        vec3 lightPos = vec3(uBulbs[i].x, 0.16, uBulbs[i].y);
+        vec2 bulbXZ = uBulbs[i].xy;
         vec2 inward = uBulbs[i].zw;
-        vec2 toFloor = vWorldPos.xz - uBulbs[i].xy;
+        vec2 toFloor = vWorldPos.xz - bulbXZ;
         float distXZ = length(toFloor);
+        float dirMask = smoothstep(-0.06, 0.35, dot(toFloor / max(distXZ, 0.001), inward));
 
-        float dirMask = smoothstep(
-          -0.08,
-          0.45,
-          dot(toFloor / max(distXZ, 0.001), inward)
-        );
-        float attenDiff = (1.0 / (1.0 + 0.9 * distXZ + 0.65 * distXZ * distXZ))
-          * smoothstep(7.5, 0.6, distXZ);
-        float specReach = (1.0 / (1.0 + 0.16 * distXZ + 0.025 * distXZ * distXZ))
-          * smoothstep(16.0, 0.5, distXZ);
+        // 1. Baño difuso muy compacto al pie del cajón (no ensancha la luz en la cancha)
+        float nearDiff = 0.28 * exp(-(distXZ * distXZ) / (2.0 * 0.28 * 0.28)) * dirMask;
 
-        vec3 L = normalize(lightPos - vWorldPos);
-        float NdotL = max(L.y, 0.0);
-        float diff = (NdotL + 0.22) * attenDiff * dirMask;
+        // 2. Línea/haz de reflejo angosta, larga e intensa alineada entre la bombita y el observador
+        vec2 bulbToCam = cameraPosition.xz - bulbXZ;
+        float camDistXZ = length(bulbToCam);
+        vec2 rayDir = bulbToCam / max(camDistXZ, 0.001);
+        float s = dot(toFloor, rayDir);
+        float perp = abs(toFloor.x * (-rayDir.y) + toFloor.y * rayDir.x);
 
-        vec3 R = vec3(-L.x, L.y, -L.z);
-        float RdotV = max(dot(R, V), 0.0);
-        float coreSpec = pow(RdotV, 55.0) * 1.15;
-        float satinSpec = pow(RdotV, 16.0) * 0.34;
-        float spec = (coreSpec + satinSpec) * fresnel * specReach * dirMask;
+        float streakSpec = 0.0;
+        if (s > 0.0 && s < camDistXZ) {
+          float halfWidth = 0.042 + 0.014 * s;
+          float lateralProfile = exp(-(perp * perp) / (2.0 * halfWidth * halfWidth));
+          float streakLen = 2.4 + 4.2 * pow(grazing, 1.35);
+          float longProfile = smoothstep(0.0, 0.16, s)
+            * exp(-s / streakLen)
+            * smoothstep(camDistXZ, max(0.2, camDistXZ - 0.7), s);
+          float inwardRayMask = smoothstep(-0.05, 0.28, dot(rayDir, inward));
+          streakSpec = lateralProfile * longProfile * inwardRayMask * (1.35 + 1.45 * pow(grazing, 1.4));
+        }
 
-        vec3 bulbWarm = vec3(1.0, 0.72, 0.34) * lvl;
-        totalDiffuse += woodAlbedo * bulbWarm * diff * 0.85;
-        totalSpecular += vec3(1.0, 0.84, 0.55) * lvl * spec;
+        totalDiffuse += woodAlbedo * vec3(1.0, 0.64, 0.16) * lvl * nearDiff;
+        totalSpecular += vec3(1.0, 0.72, 0.24) * lvl * streakSpec;
       }
     }
 
     if (uFloronLevel > 0.01) {
       for (int j = 0; j < 10; j++) {
-        float rFloor = length(vWorldPos.xz - uFlorones[j]);
-        float innerCone = 0.44 * exp(-(rFloor * rFloor) / (2.0 * 0.64 * 0.64));
-        float ovalHalo = 0.10 * exp(-(rFloor * rFloor) / (2.0 * 1.60 * 1.60));
+        vec2 floronXZ = uFlorones[j].xy;
+        float floronY = uFlorones[j].z;
+        float w = uFlorones[j].w;
+        float rFloor = length(vWorldPos.xz - floronXZ);
+        float innerCone = 0.50 * w * exp(-(rFloor * rFloor) / (2.0 * 0.64 * 0.64));
+        float ovalHalo = 0.12 * w * exp(-(rFloor * rFloor) / (2.0 * 1.60 * 1.60));
         float fDiff = innerCone + ovalHalo;
 
-        vec3 fL = normalize(vec3(uFlorones[j].x, 5.8, uFlorones[j].y) - vWorldPos);
+        vec3 fL = normalize(vec3(floronXZ.x, floronY, floronXZ.y) - vWorldPos);
         vec3 fR = vec3(-fL.x, fL.y, -fL.z);
         float fSpec = pow(max(dot(fR, V), 0.0), 32.0)
           * 0.30
+          * w
           * fresnel
           * exp(-(rFloor * rFloor) / (2.0 * 2.4 * 2.4));
 
@@ -200,10 +206,12 @@ export function ParquetLitFloor({
   }, []);
 
   const floronUniformArray = useMemo(() => {
-    const list: THREE.Vector2[] = [];
+    const list: THREE.Vector4[] = [];
     for (const linga of OVERHEAD_FLORON_LINGAS) {
       for (const fx of linga.fixtureXs) {
-        list.push(new THREE.Vector2(fx, linga.z));
+        list.push(
+          new THREE.Vector4(fx, linga.z, linga.y, linga.intensityWeight)
+        );
       }
     }
     return list;

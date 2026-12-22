@@ -27,13 +27,18 @@ describe('clubBarracasLayout', () => {
     );
   });
 
-  it('defines 2 overhead floron lingas with 5 fixtures each at Z=-9.2 and Z=+8.8', () => {
+  it('defines 2 overhead floron lingas with 5 fixtures each at Z=-9.2 and Z=+10.45 with stage-linga brighter', () => {
     expect(OVERHEAD_FLORON_LINGAS).toHaveLength(2);
     expect(OVERHEAD_FLORON_LINGAS[0].z).toBe(-9.2);
-    expect(OVERHEAD_FLORON_LINGAS[1].z).toBe(8.8);
+    expect(OVERHEAD_FLORON_LINGAS[1].z).toBeGreaterThanOrEqual(10.0);
     for (const linga of OVERHEAD_FLORON_LINGAS) {
+      expect(linga.y).toBeGreaterThanOrEqual(4.2);
+      expect(linga.y).toBeLessThanOrEqual(4.8);
       expect(linga.fixtureXs).toHaveLength(5);
     }
+    expect(OVERHEAD_FLORON_LINGAS[0].intensityWeight).toBeGreaterThan(
+      OVERHEAD_FLORON_LINGAS[1].intensityWeight
+    );
   });
 
   it('uses valid 6-digit hex colors across the entire CLUB_PALETTE', () => {

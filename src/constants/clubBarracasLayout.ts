@@ -31,9 +31,10 @@ export interface ClubPalette {
 
 export interface OverheadFloronLingaSpec {
   readonly id: 'stage-linga' | 'front-linga';
-  readonly z: number; // -9.8 y +10.2
-  readonly y: number; // 5.5
-  readonly spanWidthX: number; // 17.6
+  readonly z: number; // -9.2 (telón) y +10.45 (cerca del aro delantero)
+  readonly y: number; // 4.55 y 4.35
+  readonly spanWidthX: number; // 13.6
+  readonly intensityWeight: number; // 1.42 (telón) y 1.18 (frente)
   readonly fixtureXs: readonly [number, number, number, number, number];
 }
 
@@ -44,15 +45,17 @@ export const OVERHEAD_FLORON_LINGAS: readonly [
   {
     id: 'stage-linga',
     z: -9.2,
-    y: 5.8,
+    y: 4.55,
     spanWidthX: 13.6,
+    intensityWeight: 1.42,
     fixtureXs: [-4.4, -2.2, 0, 2.2, 4.4],
   },
   {
     id: 'front-linga',
-    z: 8.8,
-    y: 5.8,
+    z: 10.45,
+    y: 4.35,
     spanWidthX: 13.6,
+    intensityWeight: 1.18,
     fixtureXs: [-4.4, -2.2, 0, 2.2, 4.4],
   },
 ];

@@ -468,46 +468,46 @@ export function ClubBarracasVenue({
       {/* Aro Delantero Visible (+Z) — Montado con brazos/tensores superiores desde la pared frontal para despejar las sillas */}
       <group name="front-basketball-hoop">
         {/* Travesaño de anclaje trasero al tablero */}
-        <mesh position={[0, 3.45, 11.38]}>
+        <mesh position={[0, 3.68, 11.38]}>
           <boxGeometry args={[1.18, 0.12, 0.12]} />
           <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.4} />
         </mesh>
-        {/* 2 Brazos metálicos superiores (Y = 3.45 -> Y = 4.25) anclados a la pared de cabecera (Z = +15.15) */}
+        {/* 2 Brazos metálicos superiores (Y = 3.68 -> Y = 4.30) anclados a la pared de cabecera (Z = +15.15) */}
         <mesh
-          position={[-0.52, 3.85, 13.26]}
-          rotation={[-Math.atan2(0.8, 3.78), 0, 0]}
+          position={[-0.52, 3.99, 13.26]}
+          rotation={[-Math.atan2(0.62, 3.78), 0, 0]}
         >
-          <boxGeometry args={[0.1, 0.1, 3.86]} />
+          <boxGeometry args={[0.1, 0.1, 3.83]} />
           <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.38} />
         </mesh>
         <mesh
-          position={[0.52, 3.85, 13.26]}
-          rotation={[-Math.atan2(0.8, 3.78), 0, 0]}
+          position={[0.52, 3.99, 13.26]}
+          rotation={[-Math.atan2(0.62, 3.78), 0, 0]}
         >
-          <boxGeometry args={[0.1, 0.1, 3.86]} />
+          <boxGeometry args={[0.1, 0.1, 3.83]} />
           <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.38} />
         </mesh>
         {/* Placa de anclaje en pared de cabecera (+Z = 15.15) */}
-        <mesh position={[0, 4.25, 15.12]}>
+        <mesh position={[0, 4.3, 15.12]}>
           <boxGeometry args={[1.35, 0.28, 0.08]} />
           <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.45} />
         </mesh>
         {/* Tablero rectangular (1.80 m x 1.05 m) */}
-        <mesh position={[0, 3.35, 11.3]}>
+        <mesh position={[0, 3.58, 11.3]}>
           <boxGeometry args={[1.8, 1.05, 0.06]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.3} />
         </mesh>
-        <mesh position={[0, 3.22, 11.26]}>
+        <mesh position={[0, 3.45, 11.26]}>
           <boxGeometry args={[0.59, 0.45, 0.02]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.4} />
         </mesh>
-        {/* Aro naranja en Z = +10.925, Y = 3.05 */}
-        <mesh position={[0, 3.05, hoopCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
+        {/* Aro naranja en Z = +10.925, Y = 3.24 */}
+        <mesh position={[0, 3.24, hoopCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.23, 0.022, 12, 24]} />
           <meshStandardMaterial color="#ea580c" roughness={0.4} metalness={0.3} />
         </mesh>
         {/* Red blanca */}
-        <mesh position={[0, 2.84, hoopCenterZ]}>
+        <mesh position={[0, 3.03, hoopCenterZ]}>
           <cylinderGeometry args={[0.22, 0.14, 0.42, 14, 1, true]} />
           <meshStandardMaterial
             color="#f8fafc"
@@ -519,7 +519,7 @@ export function ClubBarracasVenue({
         </mesh>
       </group>
 
-      {/* 2 Lingas Aéreas de 5 Florones c/u (Z = -9.8 y Z = +10.2, Y = 5.5) */}
+      {/* 2 Lingas Aéreas de 5 Florones c/u (Z = -9.2 y Z = +10.45, Y = 4.55 / 4.35) */}
       {OVERHEAD_FLORON_LINGAS.map((linga) => (
         <group key={linga.id} name={linga.id} position={[0, linga.y, linga.z]}>
           {/* Cable / barra tensora */}
