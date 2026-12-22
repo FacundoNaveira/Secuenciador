@@ -2,6 +2,8 @@ import { useEffect, useMemo, useRef, type JSX, type MutableRefObject } from 'rea
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  BOX_LENGTH_METERS,
+  BOX_WIDTH_METERS,
   buildFloorBoxesLayout,
   TOTAL_FLOOR_BOXES,
   TOTAL_FLOOR_BULBS,
@@ -31,12 +33,12 @@ const CHANNEL_HALO_COLORS: [THREE.Color, THREE.Color, THREE.Color, THREE.Color] 
 ];
 
 const GROUPED_LIGHT_POSITIONS: readonly (readonly [number, number, number])[] = [
-  [-6.1, 0.45, 0.0],
-  [-6.1, 0.45, 7.2],
-  [-2.6, 0.45, 11.7],
-  [2.6, 0.45, 11.7],
-  [6.1, 0.45, 7.0],
-  [6.1, 0.45, -1.2],
+  [-7.3, 0.45, 0.75],
+  [-7.3, 0.45, 8.25],
+  [-3.75, 0.45, 13.7],
+  [3.75, 0.45, 13.7],
+  [7.3, 0.45, 8.25],
+  [7.3, 0.45, -3.0],
 ];
 
 export function FloorLightBoxesU({
@@ -175,7 +177,7 @@ export function FloorLightBoxesU({
         castShadow
         receiveShadow
       >
-        <boxGeometry args={[1.65, 0.16, 0.28]} />
+        <boxGeometry args={[BOX_LENGTH_METERS, 0.16, BOX_WIDTH_METERS]} />
         <meshStandardMaterial color="#18181b" roughness={0.85} metalness={0.1} />
       </instancedMesh>
 

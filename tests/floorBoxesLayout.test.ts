@@ -2,6 +2,7 @@ import { createElement, type MutableRefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import {
+  BOX_LENGTH_METERS,
   buildFloorBoxesLayout,
   CAMERA_PRESETS,
   FRONT_END_BOX_COUNT,
@@ -28,15 +29,29 @@ describe('floorBoxesLayout', () => {
     expect(frontBoxes).toHaveLength(FRONT_END_BOX_COUNT);
     expect(rightBoxes).toHaveLength(RIGHT_SIDE_BOX_COUNT);
 
-    // Open end of "U" faces -Z: front-end has Z > 0, left has X < 0, right has X > 0
+    // Open end of "U" faces -Z: front-end on Z=+14.0, left on X=-7.5, right on X=+7.5
     for (const box of frontBoxes) {
-      expect(box.position[2]).toBeGreaterThan(0);
+      expect(box.position[2]).toBe(14.0);
     }
     for (const box of leftBoxes) {
-      expect(box.position[0]).toBeLessThan(0);
+      expect(box.position[0]).toBe(-7.5);
     }
     for (const box of rightBoxes) {
-      expect(box.position[0]).toBeGreaterThan(0);
+      expect(box.position[0]).toBe(7.5);
+    }
+
+    // Tip-to-tip contiguous spacing (gap = 0, center-to-center === BOX_LENGTH_METERS === 3.75)
+    for (let i = 1; i < leftBoxes.length; i += 1) {
+      const dist = Math.abs(leftBoxes[i]!.position[2] - leftBoxes[i - 1]!.position[2]);
+      expect(dist).toBeCloseTo(BOX_LENGTH_METERS, 3);
+    }
+    for (let i = 1; i < frontBoxes.length; i += 1) {
+      const dist = Math.abs(frontBoxes[i]!.position[0] - frontBoxes[i - 1]!.position[0]);
+      expect(dist).toBeCloseTo(BOX_LENGTH_METERS, 3);
+    }
+    for (let i = 1; i < rightBoxes.length; i += 1) {
+      const dist = Math.abs(rightBoxes[i]!.position[2] - rightBoxes[i - 1]!.position[2]);
+      expect(dist).toBeCloseTo(BOX_LENGTH_METERS, 3);
     }
   });
 

@@ -28,14 +28,42 @@ export interface ClubPalette {
   readonly skylightCyan: string;
 }
 
+export interface OverheadFloronLingaSpec {
+  readonly id: 'stage-linga' | 'front-linga';
+  readonly z: number; // -9.8 y +10.2
+  readonly y: number; // 5.5
+  readonly spanWidthX: number; // 17.6
+  readonly fixtureXs: readonly [number, number, number, number, number];
+}
+
+export const OVERHEAD_FLORON_LINGAS: readonly [
+  OverheadFloronLingaSpec,
+  OverheadFloronLingaSpec,
+] = [
+  {
+    id: 'stage-linga',
+    z: -9.8,
+    y: 5.5,
+    spanWidthX: 17.6,
+    fixtureXs: [-5.6, -2.8, 0, 2.8, 5.6],
+  },
+  {
+    id: 'front-linga',
+    z: 10.2,
+    y: 5.5,
+    spanWidthX: 17.6,
+    fixtureXs: [-5.6, -2.8, 0, 2.8, 5.6],
+  },
+];
+
 export const VENUE_DIMENSIONS: VenueDimensions = {
   courtLengthZ: 28,
   courtWidthX: 15,
   hallLengthZ: 34,
-  hallWidthX: 21,
+  hallWidthX: 24.6,
   wallHeightY: 7.2,
   roofPeakHeightY: 9.4,
-  curtainZ: -14.2,
+  curtainZ: -12.6,
   curtainWidthX: 16.5,
   curtainHeightY: 4.6,
   ledScreenWidthX: 4.8,

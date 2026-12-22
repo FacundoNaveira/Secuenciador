@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useRef, type JSX } from 'react';
 import '@react-three/fiber';
 import * as THREE from 'three';
-import { CLUB_PALETTE, VENUE_DIMENSIONS } from '@/constants/clubBarracasLayout';
+import {
+  CLUB_PALETTE,
+  OVERHEAD_FLORON_LINGAS,
+  VENUE_DIMENSIONS,
+} from '@/constants/clubBarracasLayout';
 
 export interface ClubBarracasVenueProps {
   readonly showAmbientWorkLights?: boolean;
@@ -73,6 +77,11 @@ function buildFestivalChairTransforms(): readonly ChairTransform[] {
     chairs.push({ x: 8.65, y: 0.24, z, rotY: -Math.PI / 2 });
   }
 
+  // Hilera lateral baja izquierda contra la tribuna (X = -9.25, dejando 1.75 m de pasillo)
+  for (let z = -10.5; z <= 10.5; z += 1.4) {
+    chairs.push({ x: -9.25, y: 0.24, z, rotY: Math.PI / 2 });
+  }
+
   return chairs;
 }
 
@@ -130,6 +139,17 @@ export function ClubBarracasVenue({
   const trussPositionsZ = [-13.5, -8.1, -2.7, 2.7, 8.1, 13.5];
   const rightColumnPositionsZ = [-12, -6, 0, 6, 12];
 
+  // Constantes FIBA reglamentarias (llave 4.90x5.80, triple 6.75m desde aro en ±12.425)
+  const hoopCenterZ = halfCourtL - 1.575; // 12.425
+  const threePointStraightX = 6.6;
+  const threePointRadius = 6.75;
+  const threePointAlpha = Math.acos(threePointStraightX / threePointRadius);
+  const threePointTangentDeltaZ = Math.sqrt(
+    threePointRadius * threePointRadius - threePointStraightX * threePointStraightX
+  );
+  const threePointStraightLen = 1.575 + threePointTangentDeltaZ;
+  const threePointArcLength = Math.PI - 2 * threePointAlpha;
+
   return (
     <group name="club-fortin-barracas-venue">
       {/* Iluminación de sala controlada (penumbra de festival por defecto) */}
@@ -164,27 +184,27 @@ export function ClubBarracasVenue({
         />
       </mesh>
 
-      {/* Líneas Rojas Auxiliares Internas (y = 0.005) */}
+      {/* Líneas Rojas Auxiliares Internas (9.0 m x 18.0 m, y = 0.005) */}
       <group position={[0, 0.005, 0]}>
         <mesh position={[0, 0, -9]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[courtWidthX - 2.4, 0.05]} />
+          <planeGeometry args={[9.0, 0.05]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineRed} roughness={0.5} />
         </mesh>
         <mesh position={[0, 0, 9]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[courtWidthX - 2.4, 0.05]} />
+          <planeGeometry args={[9.0, 0.05]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineRed} roughness={0.5} />
         </mesh>
-        <mesh position={[-halfCourtW + 1.2, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[-4.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.05, 18]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineRed} roughness={0.5} />
         </mesh>
-        <mesh position={[halfCourtW - 1.2, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <mesh position={[4.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry args={[0.05, 18]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineRed} roughness={0.5} />
         </mesh>
       </group>
 
-      {/* Líneas Blancas de Básquet (y = 0.006) */}
+      {/* Líneas Blancas Reglamentarias FIBA (y = 0.006) */}
       <group position={[0, 0.006, 0]}>
         {/* Bordes laterales */}
         <mesh position={[-halfCourtW, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -213,15 +233,69 @@ export function ClubBarracasVenue({
           <ringGeometry args={[1.75, 1.82, 48]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
         </mesh>
-        {/* Áreas / llaves */}
-        <mesh position={[0, 0, -halfCourtL + 2.9]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.75, 1.81, 32]} />
-          <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
-        </mesh>
-        <mesh position={[0, 0, halfCourtL - 2.9]} rotation={[-Math.PI / 2, 0, 0]}>
-          <ringGeometry args={[1.75, 1.81, 32]} />
-          <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
-        </mesh>
+
+        {/* Ambas cabeceras FIBA (-1 = fondo, +1 = frente) */}
+        {([-1, 1] as const).map((endSign) => {
+          const freeThrowZ = endSign * 8.2;
+          const keyCenterZ = endSign * 11.1;
+          const straightCenterZ = endSign * (halfCourtL - threePointStraightLen / 2);
+          const arcCenterZ = endSign * hoopCenterZ;
+          const freeThrowThetaStart = endSign === 1 ? 0 : Math.PI;
+          const threePointThetaStart =
+            endSign === 1 ? threePointAlpha : Math.PI + threePointAlpha;
+
+          return (
+            <group key={endSign}>
+              {/* Llave rectangular 4.90m x 5.80m */}
+              <mesh position={[-2.45, 0, keyCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[lineW, 5.8]} />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+              <mesh position={[2.45, 0, keyCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[lineW, 5.8]} />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+              <mesh position={[0, 0, freeThrowZ]} rotation={[-Math.PI / 2, 0, 0]}>
+                <planeGeometry args={[4.9 + lineW, lineW]} />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+              {/* Semicírculo exterior de tiro libre */}
+              <mesh position={[0, 0, freeThrowZ]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry args={[1.74, 1.8, 36, 1, freeThrowThetaStart, Math.PI]} />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+              {/* Líneas rectas laterales de triple (6.60 m) */}
+              <mesh
+                position={[-threePointStraightX, 0, straightCenterZ]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              >
+                <planeGeometry args={[lineW, threePointStraightLen]} />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+              <mesh
+                position={[threePointStraightX, 0, straightCenterZ]}
+                rotation={[-Math.PI / 2, 0, 0]}
+              >
+                <planeGeometry args={[lineW, threePointStraightLen]} />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+              {/* Arco circular de triple FIBA (6.75 m) */}
+              <mesh position={[0, 0, arcCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
+                <ringGeometry
+                  args={[
+                    threePointRadius - lineW,
+                    threePointRadius,
+                    48,
+                    1,
+                    threePointThetaStart,
+                    threePointArcLength,
+                  ]}
+                />
+                <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
+              </mesh>
+            </group>
+          );
+        })}
       </group>
 
       {/* Paredes del Galpón (Zócalo Azul Oscuro + Franja Blanca + Ladrillo Superior) */}
@@ -332,18 +406,18 @@ export function ClubBarracasVenue({
         </mesh>
       </group>
 
-      {/* Lateral Izquierdo (-X): Tribuna de 2 Escalones Altos + Franjas Azul/Blanco */}
+      {/* Lateral Izquierdo (-X): Tribuna de 2 Escalones Altos (baranda en X = -9.80, pasillo 2.30 m) */}
       <group name="left-tiered-bleachers">
-        <mesh position={[-halfHallW + 1.35, leftTierStepHeight / 2, 0]}>
-          <boxGeometry args={[2.7, leftTierStepHeight, hallLengthZ - 5]} />
+        <mesh position={[-halfHallW + 1.25, leftTierStepHeight / 2, 0]}>
+          <boxGeometry args={[2.5, leftTierStepHeight, hallLengthZ - 5]} />
           <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.75} />
         </mesh>
-        <mesh position={[-halfHallW + 0.75, leftTierStepHeight * 1.5, 0]}>
-          <boxGeometry args={[1.5, leftTierStepHeight, hallLengthZ - 5]} />
+        <mesh position={[-halfHallW + 0.675, leftTierStepHeight * 1.5, 0]}>
+          <boxGeometry args={[1.35, leftTierStepHeight, hallLengthZ - 5]} />
           <meshStandardMaterial color={CLUB_PALETTE.clubWhite} roughness={0.75} />
         </mesh>
-        {/* Baranda frontal */}
-        <mesh position={[-halfHallW + 2.65, leftTierStepHeight + 0.42, 0]}>
+        {/* Baranda frontal en X = -9.80 */}
+        <mesh position={[-halfHallW + 2.5, leftTierStepHeight + 0.42, 0]}>
           <boxGeometry args={[0.06, 0.85, hallLengthZ - 5]} />
           <meshStandardMaterial color="#94a3b8" metalness={0.5} roughness={0.4} />
         </mesh>
@@ -434,6 +508,78 @@ export function ClubBarracasVenue({
           <meshStandardMaterial color={CLUB_PALETTE.clubWhite} roughness={0.75} />
         </mesh>
       </group>
+
+      {/* Aro Delantero Visible (+Z) — El aro trasero queda oculto detrás del telón en Z = -12.6 */}
+      <group name="front-basketball-hoop">
+        {/* Base / columna exterior jirafa en Z = +14.85 con acolchado azul */}
+        <mesh position={[0, 0.15, 15.1]}>
+          <boxGeometry args={[1.1, 0.3, 1.4]} />
+          <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.75} />
+        </mesh>
+        <mesh position={[0, 1.85, 14.85]}>
+          <boxGeometry args={[0.36, 3.4, 0.36]} />
+          <meshStandardMaterial color={CLUB_PALETTE.perimeterBlue} roughness={0.65} />
+        </mesh>
+        {/* Brazo superior hacia el tablero en Z = +12.80 */}
+        <mesh position={[0, 3.45, 13.85]}>
+          <boxGeometry args={[0.18, 0.18, 2.1]} />
+          <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.4} />
+        </mesh>
+        {/* Tablero rectangular (1.80 m x 1.05 m) */}
+        <mesh position={[0, 3.35, 12.8]}>
+          <boxGeometry args={[1.8, 1.05, 0.06]} />
+          <meshStandardMaterial color="#e2e8f0" roughness={0.3} />
+        </mesh>
+        <mesh position={[0, 3.22, 12.76]}>
+          <boxGeometry args={[0.59, 0.45, 0.02]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+        </mesh>
+        {/* Aro naranja en Z = +12.425, Y = 3.05 */}
+        <mesh position={[0, 3.05, 12.425]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.23, 0.022, 12, 24]} />
+          <meshStandardMaterial color="#ea580c" roughness={0.4} metalness={0.3} />
+        </mesh>
+        {/* Red blanca */}
+        <mesh position={[0, 2.84, 12.425]}>
+          <cylinderGeometry args={[0.22, 0.14, 0.42, 14, 1, true]} />
+          <meshStandardMaterial
+            color="#f8fafc"
+            roughness={0.8}
+            side={THREE.DoubleSide}
+            transparent
+            opacity={0.82}
+          />
+        </mesh>
+      </group>
+
+      {/* 2 Lingas Aéreas de 5 Florones c/u (Z = -9.8 y Z = +10.2, Y = 5.5) */}
+      {OVERHEAD_FLORON_LINGAS.map((linga) => (
+        <group key={linga.id} name={linga.id} position={[0, linga.y, linga.z]}>
+          {/* Cable / barra tensora */}
+          <mesh>
+            <boxGeometry args={[linga.spanWidthX, 0.04, 0.04]} />
+            <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
+          </mesh>
+          {/* 5 florones distribuidos */}
+          {linga.fixtureXs.map((fx) => (
+            <group key={fx} position={[fx, -0.1, 0]}>
+              <mesh>
+                <cylinderGeometry args={[0.14, 0.18, 0.16, 12]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.7} />
+              </mesh>
+              <mesh position={[0, -0.1, 0]}>
+                <sphereGeometry args={[0.075, 10, 10]} />
+                <meshStandardMaterial
+                  color="#fef3c7"
+                  emissive="#fbbf24"
+                  emissiveIntensity={0.45}
+                  roughness={0.25}
+                />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ))}
     </group>
   );
 }
