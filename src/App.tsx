@@ -26,6 +26,7 @@ export function App() {
     useState<CameraPresetId>('front');
   const [showAmbientWorkLights, setShowAmbientWorkLights] =
     useState<boolean>(false);
+  const [floronesEnabled, setFloronesEnabled] = useState<boolean>(true);
 
   const [engineState, setEngineState] = useState<SequencerEngineState>(() =>
     stepSequencerEngine(
@@ -216,6 +217,7 @@ export function App() {
           activeCameraPreset={activeCameraPreset}
           onManualCameraInteract={handleManualCameraInteract}
           showAmbientWorkLights={showAmbientWorkLights}
+          floronesEnabled={floronesEnabled}
         />
 
         {/* Overlay HUD */}
@@ -224,10 +226,12 @@ export function App() {
             <CameraPresetBar
               activePreset={activeCameraPreset}
               showAmbientWorkLights={showAmbientWorkLights}
+              floronesEnabled={floronesEnabled}
               onSelectPreset={setActiveCameraPreset}
               onToggleAmbientWorkLights={() =>
                 setShowAmbientWorkLights((prev) => !prev)
               }
+              onToggleFlorones={() => setFloronesEnabled((prev) => !prev)}
             />
           </div>
 

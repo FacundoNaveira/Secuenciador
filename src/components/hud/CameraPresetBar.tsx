@@ -8,8 +8,10 @@ import {
 export interface CameraPresetBarProps {
   readonly activePreset: CameraPresetId;
   readonly showAmbientWorkLights: boolean;
+  readonly floronesEnabled?: boolean;
   readonly onSelectPreset: (preset: Exclude<CameraPresetId, 'free'>) => void;
   readonly onToggleAmbientWorkLights: () => void;
+  readonly onToggleFlorones?: () => void;
 }
 
 const PRESET_ORDER: readonly Exclude<CameraPresetId, 'free'>[] = [
@@ -21,8 +23,10 @@ const PRESET_ORDER: readonly Exclude<CameraPresetId, 'free'>[] = [
 export function CameraPresetBar({
   activePreset,
   showAmbientWorkLights,
+  floronesEnabled = true,
   onSelectPreset,
   onToggleAmbientWorkLights,
+  onToggleFlorones,
 }: CameraPresetBarProps): JSX.Element {
   return (
     <div
@@ -65,6 +69,21 @@ export function CameraPresetBar({
       )}
 
       <div className="mx-0.5 h-5 w-px bg-slate-800" aria-hidden="true" />
+
+      <button
+        type="button"
+        data-testid="toggle-florones"
+        aria-pressed={floronesEnabled}
+        onClick={onToggleFlorones}
+        className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+          floronesEnabled
+            ? 'border border-amber-400/50 bg-amber-500/20 text-amber-200'
+            : 'text-slate-300 hover:bg-slate-800/90 hover:text-white'
+        }`}
+      >
+        <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
+        <span>{floronesEnabled ? 'Florones ON' : 'Florones OFF'}</span>
+      </button>
 
       <button
         type="button"

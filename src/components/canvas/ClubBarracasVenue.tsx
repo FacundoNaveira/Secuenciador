@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type JSX } from 'react';
+import { useEffect, useMemo, useRef, type JSX, type MutableRefObject } from 'react';
 import '@react-three/fiber';
 import * as THREE from 'three';
 import {
@@ -6,10 +6,14 @@ import {
   OVERHEAD_FLORON_LINGAS,
   VENUE_DIMENSIONS,
 } from '@/constants/clubBarracasLayout';
+import type { ChannelThermalLevels } from '@/engine/filamentThermal';
+import { ParquetLitFloor } from './ParquetLitFloor';
 
 export interface ClubBarracasVenueProps {
+  readonly thermalLevelsRef: MutableRefObject<ChannelThermalLevels>;
   readonly showAmbientWorkLights?: boolean;
   readonly showLedScreenGlow?: boolean;
+  readonly floronesEnabled?: boolean;
 }
 
 interface ChairTransform {
@@ -17,46 +21,6 @@ interface ChairTransform {
   readonly y: number;
   readonly z: number;
   readonly rotY: number;
-}
-
-function createParquetTexture(): THREE.CanvasTexture | null {
-  if (typeof document === 'undefined') {
-    return null;
-  }
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    return null;
-  }
-
-  ctx.fillStyle = CLUB_PALETTE.parquetWood;
-  ctx.fillRect(0, 0, 512, 512);
-
-  const plankCols = 8;
-  const plankRows = 16;
-  const colW = 512 / plankCols;
-  const rowH = 512 / plankRows;
-
-  for (let c = 0; c < plankCols; c += 1) {
-    for (let r = 0; r < plankRows; r += 1) {
-      const shade = ((c * 7 + r * 13) % 5) - 2;
-      const lightness = shade * 4;
-      const red = Math.min(255, Math.max(0, 200 + lightness));
-      const green = Math.min(255, Math.max(0, 139 + Math.round(lightness * 0.8)));
-      const blue = Math.min(255, Math.max(0, 75 + Math.round(lightness * 0.5)));
-      ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
-      ctx.fillRect(c * colW + 1, r * rowH + 1, colW - 2, rowH - 2);
-    }
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(6, 11);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
 }
 
 function buildFestivalChairTransforms(): readonly ChairTransform[] {
@@ -86,18 +50,13 @@ function buildFestivalChairTransforms(): readonly ChairTransform[] {
 }
 
 export function ClubBarracasVenue({
+  thermalLevelsRef,
   showAmbientWorkLights = false,
   showLedScreenGlow = true,
+  floronesEnabled = true,
 }: ClubBarracasVenueProps): JSX.Element {
   const chairsRef = useRef<THREE.InstancedMesh>(null);
-  const parquetTexture = useMemo(() => createParquetTexture(), []);
   const chairTransforms = useMemo(() => buildFestivalChairTransforms(), []);
-
-  useEffect(() => {
-    return () => {
-      parquetTexture?.dispose();
-    };
-  }, [parquetTexture]);
 
   useEffect(() => {
     const mesh = chairsRef.current;
@@ -174,16 +133,12 @@ export function ClubBarracasVenue({
         />
       </mesh>
 
-      {/* Cancha Parquet Barnizado Brillante (y = 0) */}
-      <mesh position={[0, 0, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-        <planeGeometry args={[courtWidthX, courtLengthZ]} />
-        <meshStandardMaterial
-          color={parquetTexture ? '#ffffff' : CLUB_PALETTE.parquetWood}
-          map={parquetTexture ?? undefined}
-          roughness={0.22}
-          metalness={0.05}
-        />
-      </mesh>
+      {/* Cancha Parquet Barnizado Brillante con Shader de Reflejo por Bombita y Florones (y = 0) */}
+      <ParquetLitFloor
+        thermalLevelsRef={thermalLevelsRef}
+        floronesEnabled={floronesEnabled}
+        showAmbientWorkLights={showAmbientWorkLights}
+      />
 
       {/* Líneas Rojas Auxiliares Internas (9.0 m x 18.0 m, y = 0.005) */}
       <group position={[0, 0.005, 0]}>
@@ -571,9 +526,9 @@ export function ClubBarracasVenue({
               <mesh position={[0, -0.1, 0]}>
                 <sphereGeometry args={[0.075, 10, 10]} />
                 <meshStandardMaterial
-                  color="#fef3c7"
-                  emissive="#fbbf24"
-                  emissiveIntensity={0.45}
+                  color={floronesEnabled ? '#ffd58a' : '#334155'}
+                  emissive={floronesEnabled ? '#ffb84d' : '#000000'}
+                  emissiveIntensity={floronesEnabled ? 1.35 : 0}
                   roughness={0.25}
                 />
               </mesh>

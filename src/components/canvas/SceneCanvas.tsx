@@ -14,7 +14,6 @@ import {
   type CameraPresetId,
 } from '@/constants/floorBoxesLayout';
 import type { ChannelThermalLevels } from '@/engine/filamentThermal';
-import { env } from '@/lib/env';
 import { isWebGLAvailable } from '@/utils/webglSupport';
 import { ClubBarracasVenue } from './ClubBarracasVenue';
 import { FloorLightBoxesU } from './FloorLightBoxesU';
@@ -43,7 +42,7 @@ export interface SceneCanvasProps {
   readonly activeCameraPreset: CameraPresetId;
   readonly onManualCameraInteract: () => void;
   readonly showAmbientWorkLights?: boolean;
-  readonly bloomEnabled?: boolean;
+  readonly floronesEnabled?: boolean;
 }
 
 interface ErrorBoundaryState {
@@ -99,7 +98,7 @@ export const SceneCanvas = memo(function SceneCanvas({
   activeCameraPreset,
   onManualCameraInteract,
   showAmbientWorkLights = false,
-  bloomEnabled = env.VITE_ENABLE_BLOOM,
+  floronesEnabled = true,
 }: SceneCanvasProps): JSX.Element {
   const [virtualCursor, setVirtualCursor] =
     useState<VirtualCursorPosition | null>(null);
@@ -123,13 +122,12 @@ export const SceneCanvas = memo(function SceneCanvas({
           <fog attach="fog" args={['#050811', 28, 62]} />
 
           <ClubBarracasVenue
+            thermalLevelsRef={thermalLevelsRef}
             showAmbientWorkLights={showAmbientWorkLights}
             showLedScreenGlow
+            floronesEnabled={floronesEnabled}
           />
-          <FloorLightBoxesU
-            thermalLevelsRef={thermalLevelsRef}
-            enableGlowHalos={bloomEnabled}
-          />
+          <FloorLightBoxesU thermalLevelsRef={thermalLevelsRef} />
           <CameraRig
             activeCameraPreset={activeCameraPreset}
             onManualCameraInteract={onManualCameraInteract}
