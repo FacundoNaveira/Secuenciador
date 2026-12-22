@@ -96,9 +96,16 @@ test.describe('Simulador 3D Club Fortin Barracas — Fase 1 MVP', () => {
     const workLightsBtn = page.getByTestId('toggle-work-lights');
     await workLightsBtn.click();
     await expect(workLightsBtn).toHaveAttribute('aria-pressed', 'true');
+
+    const floronesBtn = page.getByTestId('toggle-florones');
+    await expect(floronesBtn).toHaveAttribute('aria-pressed', 'true');
+    await floronesBtn.click();
+    await expect(floronesBtn).toHaveAttribute('aria-pressed', 'false');
+    await floronesBtn.click();
+    await expect(floronesBtn).toHaveAttribute('aria-pressed', 'true');
   });
 
-  test('supports Unity-style WASD/arrow camera flythrough without interfering with sequencer controls', async ({
+  test('supports Unity-style WASD/arrow camera flythrough and drag look without PointerLock errors', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -125,6 +132,16 @@ test.describe('Simulador 3D Club Fortin Barracas — Fase 1 MVP', () => {
       await page.waitForTimeout(120);
       await page.keyboard.up('KeyW');
       await expect(operatorBtn).toHaveAttribute('aria-pressed', 'false');
+
+      const box = await canvas.boundingBox();
+      if (box) {
+        const cx = box.x + box.width * 0.5;
+        const cy = box.y + box.height * 0.4;
+        await page.mouse.move(cx, cy);
+        await page.mouse.down({ button: 'left' });
+        await page.mouse.move(cx + 120, cy + 30, { steps: 6 });
+        await page.mouse.up({ button: 'left' });
+      }
     } else {
       await expect(page.getByTestId('webgl-fallback')).toBeVisible();
     }

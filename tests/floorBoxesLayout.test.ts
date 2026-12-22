@@ -1,6 +1,7 @@
 import { createElement, type MutableRefObject } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
+import { VENUE_DIMENSIONS } from '@/constants/clubBarracasLayout';
 import {
   BOX_LENGTH_METERS,
   buildFloorBoxesLayout,
@@ -70,6 +71,16 @@ describe('floorBoxesLayout', () => {
     expect(CAMERA_PRESETS.operator.position[2]).toBeLessThan(0);
     expect(CAMERA_PRESETS.top.position[1]).toBeGreaterThan(9.5);
     expect(CAMERA_PRESETS.top.position[1]).toBeLessThan(11.2);
+  });
+
+  it('ends the last right-side box at least 2.5m ahead of the operator table front edge', () => {
+    const { boxes } = buildFloorBoxesLayout();
+    const rightBoxes = boxes.filter((b) => b.segment === 'right-side');
+    const lastRightBox = rightBoxes[rightBoxes.length - 1]!;
+    const lastRightBoxEndZ = lastRightBox.position[2] - BOX_LENGTH_METERS / 2;
+    const operatorTableFrontEdgeZ = VENUE_DIMENSIONS.operatorTableZ + 1.4;
+
+    expect(lastRightBoxEndZ - operatorTableFrontEdgeZ).toBeGreaterThanOrEqual(2.5);
   });
 });
 

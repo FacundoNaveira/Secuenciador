@@ -167,16 +167,19 @@ describe('SequencerConsoleHUD', () => {
 });
 
 describe('CameraPresetBar', () => {
-  it('selects camera presets and toggles ambient work lights', () => {
+  it('selects camera presets, toggles florones, and toggles ambient work lights', () => {
     const onSelectPreset = vi.fn();
     const onToggleAmbientWorkLights = vi.fn();
+    const onToggleFlorones = vi.fn();
 
     render(
       <CameraPresetBar
         activePreset="front"
         showAmbientWorkLights={false}
+        floronesEnabled={true}
         onSelectPreset={onSelectPreset}
         onToggleAmbientWorkLights={onToggleAmbientWorkLights}
+        onToggleFlorones={onToggleFlorones}
       />
     );
 
@@ -185,6 +188,11 @@ describe('CameraPresetBar', () => {
 
     fireEvent.click(screen.getByTestId('camera-preset-top'));
     expect(onSelectPreset).toHaveBeenCalledWith('top');
+
+    const floronesBtn = screen.getByTestId('toggle-florones');
+    expect(floronesBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(floronesBtn);
+    expect(onToggleFlorones).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByTestId('toggle-work-lights'));
     expect(onToggleAmbientWorkLights).toHaveBeenCalledTimes(1);
