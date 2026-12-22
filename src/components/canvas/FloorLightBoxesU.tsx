@@ -25,13 +25,58 @@ const CHANNEL_CORE_COLORS: [THREE.Color, THREE.Color, THREE.Color, THREE.Color] 
   new THREE.Color(),
 ];
 
+/**
+ * Builds an inverted "Π" acrylic protective cover open on both ±X sides
+ * (longitudinal axis of each box) so hands can reach in to replace bulbs.
+ * 3 quads = 6 triangles = 18 vertices.
+ */
+export function createAcrylicCoverGeometry(): THREE.BufferGeometry {
+  const hx = 0.075;
+  const hz = 0.075;
+  const yBottom = -0.045;
+  const yTop = 0.062;
+
+  const vertices = new Float32Array([
+    // Top face (y = yTop)
+    -hx, yTop, -hz,
+    -hx, yTop, hz,
+    hx, yTop, hz,
+    -hx, yTop, -hz,
+    hx, yTop, hz,
+    hx, yTop, -hz,
+
+    // Front face (+Z = hz)
+    -hx, yBottom, hz,
+    hx, yBottom, hz,
+    hx, yTop, hz,
+    -hx, yBottom, hz,
+    hx, yTop, hz,
+    -hx, yTop, hz,
+
+    // Back face (-Z = -hz)
+    hx, yBottom, -hz,
+    -hx, yBottom, -hz,
+    -hx, yTop, -hz,
+    hx, yBottom, -hz,
+    -hx, yTop, -hz,
+    hx, yTop, -hz,
+  ]);
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 export function FloorLightBoxesU({
   thermalLevelsRef,
 }: FloorLightBoxesUProps): JSX.Element {
   const boxesRef = useRef<THREE.InstancedMesh>(null);
   const bulbsRef = useRef<THREE.InstancedMesh>(null);
+  const coversRef = useRef<THREE.InstancedMesh>(null);
 
   const { boxes, bulbs } = useMemo(() => buildFloorBoxesLayout(), []);
+  const coverGeometry = useMemo(() => createAcrylicCoverGeometry(), []);
 
   useEffect(() => {
     const boxMesh = boxesRef.current;
@@ -47,27 +92,50 @@ export function FloorLightBoxesU({
     }
 
     const bulbMesh = bulbsRef.current;
-    if (bulbMesh) {
+    const coverMesh = coversRef.current;
+    if (bulbMesh || coverMesh) {
       const dummy = new THREE.Object3D();
       bulbs.forEach((bulb, idx) => {
-        dummy.position.set(
-          bulb.worldPosition[0],
-          bulb.worldPosition[1],
-          bulb.worldPosition[2]
-        );
-        dummy.rotation.set(0, 0, 0);
-        dummy.updateMatrix();
-        bulbMesh.setMatrixAt(idx, dummy.matrix);
-        TEMP_COLOR.setRGB(0.014, 0.014, 0.018);
-        bulbMesh.setColorAt(idx, TEMP_COLOR);
+        if (bulbMesh) {
+          dummy.position.set(
+            bulb.worldPosition[0],
+            bulb.worldPosition[1],
+            bulb.worldPosition[2]
+          );
+          dummy.rotation.set(0, 0, 0);
+          dummy.updateMatrix();
+          bulbMesh.setMatrixAt(idx, dummy.matrix);
+          TEMP_COLOR.setRGB(0.014, 0.014, 0.018);
+          bulbMesh.setColorAt(idx, TEMP_COLOR);
+        }
+        if (coverMesh) {
+          const box = boxes[bulb.boxIndex];
+          dummy.position.set(
+            bulb.worldPosition[0],
+            bulb.worldPosition[1],
+            bulb.worldPosition[2]
+          );
+          dummy.rotation.set(0, box?.rotationY ?? 0, 0);
+          dummy.updateMatrix();
+          coverMesh.setMatrixAt(idx, dummy.matrix);
+        }
       });
 
-      bulbMesh.instanceMatrix.needsUpdate = true;
-      if (bulbMesh.instanceColor) {
-        bulbMesh.instanceColor.needsUpdate = true;
+      if (bulbMesh) {
+        bulbMesh.instanceMatrix.needsUpdate = true;
+        if (bulbMesh.instanceColor) {
+          bulbMesh.instanceColor.needsUpdate = true;
+        }
+      }
+      if (coverMesh) {
+        coverMesh.instanceMatrix.needsUpdate = true;
       }
     }
-  }, [boxes, bulbs]);
+
+    return () => {
+      coverGeometry.dispose();
+    };
+  }, [boxes, bulbs, coverGeometry]);
 
   useFrame(() => {
     const levels = thermalLevelsRef.current;
@@ -75,7 +143,8 @@ export function FloorLightBoxesU({
     for (let ch = 0; ch < 4; ch += 1) {
       const level = levels[ch] ?? 0;
       const [r, g, b] = filamentLevelToRgb(level);
-      CHANNEL_CORE_COLORS[ch]?.setRGB(r, g, b);
+      const gain = level > 0.005 ? 1.12 : 1.0;
+      CHANNEL_CORE_COLORS[ch]?.setRGB(r * gain, g * gain, b * gain);
     }
 
     const bulbMesh = bulbsRef.current;
@@ -116,6 +185,23 @@ export function FloorLightBoxesU({
       >
         <sphereGeometry args={[0.052, 12, 12]} />
         <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+
+      {/* 105 tapas protectoras de acrílico transparente en perfil Π abiertas a los costados */}
+      <instancedMesh
+        ref={coversRef}
+        args={[coverGeometry, undefined, TOTAL_FLOOR_BULBS]}
+        renderOrder={3}
+      >
+        <meshStandardMaterial
+          color="#e2e8f0"
+          transparent
+          opacity={0.22}
+          roughness={0.08}
+          metalness={0.12}
+          depthWrite={false}
+          side={THREE.DoubleSide}
+        />
       </instancedMesh>
     </group>
   );

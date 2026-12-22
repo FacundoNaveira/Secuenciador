@@ -173,8 +173,8 @@ describe('filamentThermal', () => {
     expect(rgbOff[0]).toBeCloseTo(0.014, 3);
     expect(rgbOff[2]).toBeCloseTo(0.018, 3);
     expect(rgbHot[0]).toBeCloseTo(1.0, 2);
-    expect(rgbHot[1]).toBeCloseTo(0.80, 2);
-    expect(rgbHot[2]).toBeCloseTo(0.35, 2);
+    expect(rgbHot[1]).toBeCloseTo(0.66, 2);
+    expect(rgbHot[2]).toBeCloseTo(0.14, 2);
   });
 });
 

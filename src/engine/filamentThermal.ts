@@ -74,15 +74,15 @@ function lerp(a: number, b: number, t: number): number {
 /**
  * Maps a normalized filament thermal level [0..1] to warm incandescent RGB [0..1].
  * 0.0  -> dark unlit bulb [0.014, 0.014, 0.018]
- * 0.35 -> amber/reddish ember [0.78, 0.36, 0.05]
- * 1.0  -> warm golden-white incandescent filament [1.0, 0.80, 0.35]
+ * 0.35 -> amber/orange ember [0.85, 0.34, 0.04]
+ * 1.0  -> vibrant warm yellow-orange incandescent filament [1.0, 0.66, 0.14]
  */
 export function filamentLevelToRgb(level: number): readonly [number, number, number] {
   const t = clamp01(level);
 
   const off: readonly [number, number, number] = [0.014, 0.014, 0.018];
-  const ember: readonly [number, number, number] = [0.78, 0.36, 0.05];
-  const hot: readonly [number, number, number] = [1.0, 0.80, 0.35];
+  const ember: readonly [number, number, number] = [0.85, 0.34, 0.04];
+  const hot: readonly [number, number, number] = [1.0, 0.66, 0.14];
 
   const pivot = 0.35;
   if (t <= pivot) {

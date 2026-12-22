@@ -14,6 +14,7 @@ import {
 } from '@/constants/floorBoxesLayout';
 import type { ChannelThermalLevels } from '@/engine/filamentThermal';
 import { SceneCanvas } from '@/components/canvas/SceneCanvas';
+import { createAcrylicCoverGeometry } from '@/components/canvas/FloorLightBoxesU';
 import { sanitizeMouseDelta } from '@/components/canvas/CameraRig';
 
 describe('floorBoxesLayout', () => {
@@ -91,6 +92,14 @@ describe('floorBoxesLayout', () => {
     const operatorTableFrontEdgeZ = VENUE_DIMENSIONS.operatorTableZ + 1.4;
 
     expect(lastRightBoxEndZ - operatorTableFrontEdgeZ).toBeGreaterThanOrEqual(2.5);
+  });
+  it('builds a 3-quad (6 triangles / 18 vertices) open-sided Π acrylic cover geometry', () => {
+    const geom = createAcrylicCoverGeometry();
+    const posAttr = geom.getAttribute('position');
+    expect(posAttr).toBeDefined();
+    expect(posAttr.count).toBe(18);
+    expect(posAttr.count / 3).toBe(6);
+    geom.dispose();
   });
 });
 
