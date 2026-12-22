@@ -34,6 +34,8 @@ describe('clubBarracasLayout', () => {
     for (const linga of OVERHEAD_FLORON_LINGAS) {
       expect(linga.y).toBeGreaterThanOrEqual(4.2);
       expect(linga.y).toBeLessThanOrEqual(4.8);
+      expect(linga.spanWidthX).toBeGreaterThanOrEqual(VENUE_DIMENSIONS.hallWidthX - 0.4);
+      expect(linga.spanWidthX).toBe(20.9);
       expect(linga.fixtureXs).toHaveLength(5);
     }
     expect(OVERHEAD_FLORON_LINGAS[0].intensityWeight).toBeGreaterThan(

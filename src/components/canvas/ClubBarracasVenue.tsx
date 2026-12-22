@@ -99,16 +99,12 @@ export function ClubBarracasVenue({
   const trussPositionsZ = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5];
   const rightColumnPositionsZ = [-11.5, -5.75, 0, 5.75, 11.5];
 
-  // Constantes de cancha de club adaptadas (aro en ±10.925, triple adaptado a ±5.80 con pasillo de esquina de 0.50 m)
+  // Constantes de cancha de club adaptadas (aro en ±10.925, triple tangente continuo 5.27..5.33 de 180°)
   const hoopCenterZ = halfCourtL - 1.575; // 10.925
   const threePointStraightX = 5.3;
-  const threePointRadius = 5.45;
-  const threePointAlpha = Math.acos(threePointStraightX / threePointRadius);
-  const threePointTangentDeltaZ = Math.sqrt(
-    threePointRadius * threePointRadius - threePointStraightX * threePointStraightX
-  );
-  const threePointStraightLen = 1.575 + threePointTangentDeltaZ;
-  const threePointArcLength = Math.PI - 2 * threePointAlpha;
+  const threePointCenterR = 5.3;
+  const threePointStraightLen = halfCourtL - hoopCenterZ; // 1.575
+  const threePointArcLength = Math.PI;
 
   return (
     <group name="club-fortin-barracas-venue">
@@ -143,11 +139,11 @@ export function ClubBarracasVenue({
       {/* Líneas Rojas Auxiliares Internas (9.0 m x 18.0 m, y = 0.005) */}
       <group position={[0, 0.005, 0]}>
         <mesh position={[0, 0, -9]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[9.0, 0.05]} />
+          <planeGeometry args={[9.05, 0.05]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineRed} roughness={0.5} />
         </mesh>
         <mesh position={[0, 0, 9]} rotation={[-Math.PI / 2, 0, 0]}>
-          <planeGeometry args={[9.0, 0.05]} />
+          <planeGeometry args={[9.05, 0.05]} />
           <meshStandardMaterial color={CLUB_PALETTE.courtLineRed} roughness={0.5} />
         </mesh>
         <mesh position={[-4.5, 0, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -197,8 +193,7 @@ export function ClubBarracasVenue({
           const straightCenterZ = endSign * (halfCourtL - threePointStraightLen / 2);
           const arcCenterZ = endSign * hoopCenterZ;
           const freeThrowThetaStart = endSign === 1 ? 0 : Math.PI;
-          const threePointThetaStart =
-            endSign === 1 ? threePointAlpha : Math.PI + threePointAlpha;
+          const threePointThetaStart = endSign === 1 ? 0 : Math.PI;
 
           return (
             <group key={endSign}>
@@ -235,13 +230,13 @@ export function ClubBarracasVenue({
                 <planeGeometry args={[lineW, threePointStraightLen]} />
                 <meshStandardMaterial color={CLUB_PALETTE.courtLineWhite} roughness={0.45} />
               </mesh>
-              {/* Arco circular de triple FIBA (6.75 m) */}
+              {/* Arco circular de triple tangente 180° (5.27..5.33) */}
               <mesh position={[0, 0, arcCenterZ]} rotation={[-Math.PI / 2, 0, 0]}>
                 <ringGeometry
                   args={[
-                    threePointRadius - lineW,
-                    threePointRadius,
-                    48,
+                    threePointCenterR - lineW / 2,
+                    threePointCenterR + lineW / 2,
+                    64,
                     1,
                     threePointThetaStart,
                     threePointArcLength,
@@ -271,15 +266,11 @@ export function ClubBarracasVenue({
         </mesh>
       </group>
 
-      {/* Pared Derecha (+X) */}
+      {/* Pared Derecha (+X, totalmente azul detrás del operador bajo el balcón Y=0..3.6) */}
       <group position={[halfHallW, 0, 0]}>
-        <mesh position={[0, 0.9, 0]}>
-          <boxGeometry args={[0.3, 1.8, hallLengthZ]} />
+        <mesh position={[0, 1.8, 0]}>
+          <boxGeometry args={[0.3, 3.6, hallLengthZ]} />
           <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.8} />
-        </mesh>
-        <mesh position={[0, 2.7, 0]}>
-          <boxGeometry args={[0.3, 1.8, hallLengthZ]} />
-          <meshStandardMaterial color={CLUB_PALETTE.clubWhite} roughness={0.8} />
         </mesh>
         <mesh position={[0, 5.4, 0]}>
           <boxGeometry args={[0.3, 3.6, hallLengthZ]} />
@@ -355,6 +346,15 @@ export function ClubBarracasVenue({
             <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.7} />
           </mesh>
         ))}
+        {/* Banco corrido continuo debajo de toda la tribuna alta derecha */}
+        <mesh position={[halfHallW - 0.45, 0.48, 0]}>
+          <boxGeometry args={[0.62, 0.08, hallLengthZ - 4]} />
+          <meshStandardMaterial color={CLUB_PALETTE.perimeterBlue} roughness={0.55} />
+        </mesh>
+        <mesh position={[halfHallW - 0.45, 0.22, 0]}>
+          <boxGeometry args={[0.56, 0.44, hallLengthZ - 4]} />
+          <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.75} />
+        </mesh>
         {/* Mesa / banco azul central del operador en planta baja hacia -Z */}
         <mesh position={[halfHallW - 1.35, 0.48, operatorTableZ]}>
           <boxGeometry args={[1.1, 0.95, 2.8]} />
@@ -522,11 +522,21 @@ export function ClubBarracasVenue({
       {/* 2 Lingas Aéreas de 5 Florones c/u (Z = -9.2 y Z = +10.45, Y = 4.55 / 4.35) */}
       {OVERHEAD_FLORON_LINGAS.map((linga) => (
         <group key={linga.id} name={linga.id} position={[0, linga.y, linga.z]}>
-          {/* Cable / barra tensora */}
+          {/* Cable / barra tensora de pared a pared */}
           <mesh>
             <boxGeometry args={[linga.spanWidthX, 0.04, 0.04]} />
             <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.4} />
           </mesh>
+          {/* Placas/tensores metálicos amurados a ambas paredes (±X) */}
+          {([-1, 1] as const).map((wallSign) => (
+            <mesh
+              key={wallSign}
+              position={[wallSign * (linga.spanWidthX / 2 - 0.04), 0, 0]}
+            >
+              <boxGeometry args={[0.16, 0.18, 0.18]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.65} roughness={0.4} />
+            </mesh>
+          ))}
           {/* 5 florones distribuidos */}
           {linga.fixtureXs.map((fx) => (
             <group key={fx} position={[fx, -0.1, 0]}>

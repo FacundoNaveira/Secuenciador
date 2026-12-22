@@ -61,13 +61,6 @@ export function CameraPresetBar({
         );
       })}
 
-      {activePreset === 'free' && (
-        <span className="inline-flex items-center gap-1 rounded-xl border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200">
-          <Eye className="h-3 w-3" aria-hidden="true" />
-          Libre
-        </span>
-      )}
-
       <div className="mx-0.5 h-5 w-px bg-slate-800" aria-hidden="true" />
 
       <button
@@ -99,6 +92,13 @@ export function CameraPresetBar({
         <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{showAmbientWorkLights ? 'Luz Sala: ON' : 'Modo Show'}</span>
       </button>
+
+      {activePreset === 'free' && (
+        <span className="inline-flex items-center gap-1 rounded-xl border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-200">
+          <Eye className="h-3 w-3" aria-hidden="true" />
+          Libre
+        </span>
+      )}
 
       <span
         data-testid="camera-controls-hint"

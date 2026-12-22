@@ -50,6 +50,11 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos);
     float grazing = 1.0 - clamp(V.y, 0.0, 1.0);
     float fresnel = 0.65 + 2.10 * pow(grazing, 2.0);
+    float grazingPow12 = pow(grazing, 1.2);
+    float grazingPow125 = pow(grazing, 1.25);
+    float streakLen = 0.34 + 0.28 * grazingPow12;
+    float streakGain = 1.95 + 1.65 * grazingPow125;
+    vec3 warmDiffuseColor = woodAlbedo * vec3(1.0, 0.64, 0.16);
     vec3 totalDiffuse = woodAlbedo * uAmbientLevel;
     vec3 totalSpecular = vec3(0.0);
 
@@ -65,35 +70,38 @@ const FRAGMENT_SHADER = /* glsl */ `
 
       if (lvl > 0.005) {
         vec2 bulbXZ = uBulbs[i].xy;
-        vec2 inward = uBulbs[i].zw;
         vec2 toFloor = vWorldPos.xz - bulbXZ;
-        float distXZ = length(toFloor);
-        float dirMask = smoothstep(-0.06, 0.35, dot(toFloor / max(distXZ, 0.001), inward));
 
-        // 1. Baño difuso muy compacto al pie del cajón (no ensancha la luz en la cancha)
-        float nearDiff = 0.38 * exp(-(distXZ * distXZ) / (2.0 * 0.24 * 0.24)) * dirMask;
+        // Compact reflection (< 1.35 m) and near diffuse (< 0.8 m): skip distant bulbs early
+        if (abs(toFloor.x) < 1.45 && abs(toFloor.y) < 1.45) {
+          vec2 inward = uBulbs[i].zw;
+          float distXZ = length(toFloor);
+          float dirMask = smoothstep(-0.06, 0.35, dot(toFloor / max(distXZ, 0.001), inward));
 
-        // 2. Línea/haz de reflejo compacto, pegado al cajón (< 1.35 m) y bien intenso
-        vec2 bulbToCam = cameraPosition.xz - bulbXZ;
-        float camDistXZ = length(bulbToCam);
-        vec2 rayDir = bulbToCam / max(camDistXZ, 0.001);
-        float s = dot(toFloor, rayDir);
-        float perp = abs(toFloor.x * (-rayDir.y) + toFloor.y * rayDir.x);
+          // 1. Baño difuso muy compacto al pie del cajón (no ensancha la luz en la cancha)
+          float nearDiff = 0.38 * exp(-(distXZ * distXZ) / (2.0 * 0.24 * 0.24)) * dirMask;
 
-        float streakSpec = 0.0;
-        if (s > 0.0 && s < camDistXZ) {
-          float halfWidth = 0.048 + 0.030 * s;
-          float lateralProfile = exp(-(perp * perp) / (2.0 * halfWidth * halfWidth));
-          float streakLen = 0.34 + 0.28 * pow(grazing, 1.2);
-          float longProfile = smoothstep(0.0, 0.10, s)
-            * exp(-s / streakLen)
-            * (1.0 - smoothstep(0.28, 1.35, s));
-          float inwardRayMask = smoothstep(-0.05, 0.28, dot(rayDir, inward));
-          streakSpec = lateralProfile * longProfile * inwardRayMask * (1.95 + 1.65 * pow(grazing, 1.25));
+          // 2. Línea/haz de reflejo compacto, pegado al cajón (< 1.35 m) y bien intenso
+          vec2 bulbToCam = cameraPosition.xz - bulbXZ;
+          float camDistXZ = length(bulbToCam);
+          vec2 rayDir = bulbToCam / max(camDistXZ, 0.001);
+          float s = dot(toFloor, rayDir);
+          float perp = abs(toFloor.x * (-rayDir.y) + toFloor.y * rayDir.x);
+
+          float streakSpec = 0.0;
+          if (s > 0.0 && s < camDistXZ && s < 1.35 && perp < 0.5) {
+            float halfWidth = 0.048 + 0.030 * s;
+            float lateralProfile = exp(-(perp * perp) / (2.0 * halfWidth * halfWidth));
+            float longProfile = smoothstep(0.0, 0.10, s)
+              * exp(-s / streakLen)
+              * (1.0 - smoothstep(0.28, 1.35, s));
+            float inwardRayMask = smoothstep(-0.05, 0.28, dot(rayDir, inward));
+            streakSpec = lateralProfile * longProfile * inwardRayMask * streakGain;
+          }
+
+          totalDiffuse += warmDiffuseColor * lvl * nearDiff;
+          totalSpecular += vec3(1.0, 0.72, 0.24) * lvl * streakSpec;
         }
-
-        totalDiffuse += woodAlbedo * vec3(1.0, 0.64, 0.16) * lvl * nearDiff;
-        totalSpecular += vec3(1.0, 0.72, 0.24) * lvl * streakSpec;
       }
     }
 
@@ -225,16 +233,10 @@ export function ParquetLitFloor({
       uBulbs: { value: bulbUniformArray },
       uFlorones: { value: floronUniformArray },
       uChannelLevels: { value: new THREE.Vector4(0, 0, 0, 0) },
-      uFloronLevel: { value: floronesEnabled ? 1.0 : 0.0 },
-      uAmbientLevel: { value: showAmbientWorkLights ? 0.62 : 0.16 },
+      uFloronLevel: { value: 1.0 },
+      uAmbientLevel: { value: 0.16 },
     }),
-    [
-      bulbUniformArray,
-      floronUniformArray,
-      floronesEnabled,
-      parquetTexture,
-      showAmbientWorkLights,
-    ]
+    [bulbUniformArray, floronUniformArray, parquetTexture]
   );
 
   useEffect(() => {

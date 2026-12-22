@@ -2,7 +2,10 @@ import { createElement } from 'react';
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { parseClientEnv } from '@/lib/env';
-import { isWebGLAvailable } from '@/utils/webglSupport';
+import {
+  isSoftwareWebGLRenderer,
+  isWebGLAvailable,
+} from '@/utils/webglSupport';
 import { App } from '@/App';
 
 describe('parseClientEnv', () => {
@@ -55,6 +58,7 @@ describe('parseClientEnv', () => {
 describe('isWebGLAvailable', () => {
   it('returns false cleanly in jsdom without throwing', () => {
     expect(isWebGLAvailable()).toBe(false);
+    expect(isSoftwareWebGLRenderer()).toBe(false);
   });
 });
 

@@ -1,6 +1,7 @@
 import {
   Component,
   memo,
+  useMemo,
   type ErrorInfo,
   type JSX,
   type MutableRefObject,
@@ -13,12 +14,16 @@ import {
   type CameraPresetId,
 } from '@/constants/floorBoxesLayout';
 import type { ChannelThermalLevels } from '@/engine/filamentThermal';
-import { isWebGLAvailable } from '@/utils/webglSupport';
+import {
+  isSoftwareWebGLRenderer,
+  isWebGLAvailable,
+} from '@/utils/webglSupport';
 import { ClubBarracasVenue } from './ClubBarracasVenue';
 import { FloorLightBoxesU } from './FloorLightBoxesU';
 import { CameraRig } from './CameraRig';
 
 const CANVAS_DPR: [number, number] = [1, 2];
+const SOFTWARE_CANVAS_DPR = 0.5;
 
 const CANVAS_CAMERA_CONFIG = {
   position: [...CAMERA_PRESETS.front.position] as [number, number, number],
@@ -32,6 +37,16 @@ const CANVAS_GL_CONFIG: Partial<THREE.WebGLRendererParameters> & {
   toneMappingExposure?: number;
 } = {
   antialias: true,
+  toneMapping: THREE.ACESFilmicToneMapping,
+  toneMappingExposure: 1.0,
+};
+
+const CANVAS_GL_SOFTWARE_CONFIG: Partial<THREE.WebGLRendererParameters> & {
+  toneMapping?: THREE.ToneMapping;
+  toneMappingExposure?: number;
+} = {
+  antialias: false,
+  powerPreference: 'low-power',
   toneMapping: THREE.ACESFilmicToneMapping,
   toneMappingExposure: 1.0,
 };
@@ -99,7 +114,13 @@ export const SceneCanvas = memo(function SceneCanvas({
   showAmbientWorkLights = false,
   floronesEnabled = true,
 }: SceneCanvasProps): JSX.Element {
-  if (!isWebGLAvailable()) {
+  const webglAvailable = useMemo(() => isWebGLAvailable(), []);
+  const isSoftwareRenderer = useMemo(
+    () => (webglAvailable ? isSoftwareWebGLRenderer() : false),
+    [webglAvailable]
+  );
+
+  if (!webglAvailable) {
     return <WebGLFallbackPanel />;
   }
 
@@ -110,9 +131,9 @@ export const SceneCanvas = memo(function SceneCanvas({
         className="relative h-full w-full overflow-hidden bg-slate-950"
       >
         <Canvas
-          dpr={CANVAS_DPR}
+          dpr={isSoftwareRenderer ? SOFTWARE_CANVAS_DPR : CANVAS_DPR}
           camera={CANVAS_CAMERA_CONFIG}
-          gl={CANVAS_GL_CONFIG}
+          gl={isSoftwareRenderer ? CANVAS_GL_SOFTWARE_CONFIG : CANVAS_GL_CONFIG}
         >
           <color attach="background" args={['#050811']} />
           <fog attach="fog" args={['#050811', 28, 62]} />
