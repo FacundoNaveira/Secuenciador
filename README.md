@@ -1,6 +1,6 @@
 # 💡 Secuenciador de Luces de 4 Canales — Club Fortín Barracas
 
-Sistema unificado para operar en vivo, simular y documentar las luces de cajones de piso del **Club Fortín Barracas** (distribución en **"U"** de **15 cajones**: `6 derecha + 4 frente + 5 izquierda` = **105 lámparas cálidas**, con la parte abierta de la "U" mirando hacia el telón).
+Sistema unificado para operar en vivo, simular en 3D y documentar las luces de cajones de piso del **Club Fortín Barracas** (distribución en **"U"** de **15 cajones**: `6 derecha + 4 frente + 5 izquierda` = **105 lámparas cálidas**, con la parte abierta de la "U" mirando hacia el telón).
 
 > **Estrategia de Respaldo (*Backup*):** Este equipo se construye desde cero como unidad nueva con control continuo por perilla, conservando el secuenciador original intacto como *backup* listo para conectar en vivo.
 
@@ -13,36 +13,27 @@ Sistema unificado para operar en vivo, simular y documentar las luces de cajones
    - Lógica determinística por operadores y máscaras de 4 bits (`0001`, `0010`, `0100`, `1000`).
    - Sketch modular para placa física ([`firmware/secuenciador/secuenciador.ino`](./firmware/secuenciador/secuenciador.ino) + [`firmware/secuenciador/sequencer_core.h`](./firmware/secuenciador/sequencer_core.h)) y sketch autocontenido para **Tinkercad Circuits** ([`firmware/tinkercad/secuenciador_tinkercad.ino`](./firmware/tinkercad/secuenciador_tinkercad.ino)).
    - Suite de pruebas unitarias C++ en consola sin hardware ([`firmware/scripts/test-firmware.sh`](./firmware/scripts/test-firmware.sh)).
-2. **Pilar 2 — Simulador Web 3D y Manual Interactivo (Raíz SPA, `deploy_target: vercel`) — 🚧 Próximo en Épica 2 (`FAC-338`):**
-   - Aplicación web interactiva en **React 19 + Vite + TypeScript + Three.js (`@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`) + Tailwind CSS v4 + Framer Motion** con paridad 1:1 bit a bit respecto al firmware y réplica 3D del galpón del **Club Fortín Barracas**.
+2. **Pilar 2 — Simulador Web 3D y Consola Interactiva (Raíz SPA, `deploy_target: vercel`) — ✅ Fase 1 MVP Completa:**
+   - Aplicación web en **React 19 + Vite + TypeScript + Three.js (`@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`) + Tailwind CSS v4 + Framer Motion + Zod**.
+   - Motor TypeScript **1:1 bit a bit** (`src/engine/sequencerBitEngine.ts`), inercia térmica de filamento incandescente (`src/engine/filamentThermal.ts`), puente preparado para **Web Serial USB** (`src/engine/serialBridge.ts`), maqueta procedural del **Club Fortín Barracas**, 15 cajones en "U" con 105 lámparas en `InstancedMesh` + `Bloom` a 60 FPS, 3 presets de cámara + cámara libre y consola HUD con monitor binario vivo (`0001`..`1111`).
 
 ---
 
-## 📌 Pinout Oficial y Controles (Arduino Uno / Nano)
+## 📌 Pinout Oficial y Controles (Arduino Uno / Nano & Simulador 3D)
 
 | Pin | Modo | Control / Salida | Comportamiento Exacto |
 | :---: | :--- | :--- | :--- |
 | **`D2..D5`** | `OUTPUT` | Canales 1 a 4 | Salidas digitales (`0001`, `0010`, `0100`, `1000`), inicializadas apagadas en `setup()` |
 | **`A0`** | `INPUT` | Potenciómetro `10 kΩ` | **Izq (`GND`) → Centro (`A0`) → Der (`5V`)**. **Zona Freeze** en `ADC < 50` (primer ~5%, fija el canal actual). **Zona Activa** (`50..1023`): regulación continua de `1500 ms` a `80 ms` girando en sentido horario |
-| **`D6`** | `INPUT_PULLUP` | Llave **Blackout** (con retención) | Cerrada a `GND` (`LOW`) fuerza **`0000`** manteniendo la térmica de 220V arriba |
-| **`D7`** | `INPUT_PULLUP` | Pulsador **Full On** (momentáneo) | Pulsado a `GND` (`LOW`) enciende **`1111`** **pisando al Blackout** *(sujeto a `ENABLE_FULL_ON`)* |
-| **`D8`** | `INPUT_PULLUP` | Pulsador **Patrón** (antirrebote `35 ms`) | Cicla 3 patrones de 25% de carga: **1. Giro Normal (`->`)**, **2. Giro Invertido (`<-`)**, **3. Rebote (`<->`, 6 pasos)** |
-
----
-
-## 📂 Archivos del Firmware
-
-- [`firmware/tinkercad/secuenciador_tinkercad.ino`](./firmware/tinkercad/secuenciador_tinkercad.ino): Sketch autocontenido listo para copiar y pegar en **Tinkercad Circuits**.
-- [`firmware/tinkercad/GUIA_ARMADO_TINKERCAD.md`](./firmware/tinkercad/GUIA_ARMADO_TINKERCAD.md): Guía paso a paso de armado, polaridad de LEDs, pulsadores, *Slideswitch* y operación en Tinkercad.
-- [`firmware/secuenciador/sequencer_core.h`](./firmware/secuenciador/sequencer_core.h): Motor puro C++11 sin dependencias de hardware, compartido con la suite de tests.
-- [`firmware/secuenciador/secuenciador.ino`](./firmware/secuenciador/secuenciador.ino): Sketch modular para compilación/carga física en Arduino Uno o Nano.
-- [`firmware/scripts/test-firmware.sh`](./firmware/scripts/test-firmware.sh): Validación automática con `g++ -std=c++11` y chequeos de compatibilidad Tinkercad.
+| **`D6`** | `INPUT_PULLUP` | Llave **Blackout** (atajo `B`) | Cerrada a `GND` (`LOW`) fuerza **`0000`** manteniendo la térmica de 220V arriba |
+| **`D7`** | `INPUT_PULLUP` | Pulsador **Full On** (atajo `F`) | Pulsado a `GND` (`LOW`) enciende **`1111`** **pisando al Blackout** *(sujeto a `ENABLE_FULL_ON`)* |
+| **`D8`** | `INPUT_PULLUP` | Pulsador **Patrón** (atajo `P`) | Antirrebote `35 ms`. Cicla 3 patrones de 25%: **1. Giro Normal (`->`)**, **2. Giro Invertido (`<-`)**, **3. Rebote (`<->`, 6 pasos)** |
 
 ---
 
 ## 🧰 1. Prerrequisitos
 
-- **Simulación en Navegador (Etapa 1):** Cuenta en **[Tinkercad Circuits](https://www.tinkercad.com/)**.
+- **Simulador Web 3D:** **Node.js `>= 20`** y **`pnpm`** (`>= 9`).
 - **Tests C++ Locales sin Hardware:** `g++` con soporte C++11 (`bash firmware/scripts/test-firmware.sh`).
 - **Compilación y Carga Física en Placa:** **Arduino IDE 2.x** o **`arduino-cli`** (`>= 1.0`) con core `arduino:avr` y placa **Arduino Uno** o **Nano** (`ATmega328P`).
 
@@ -50,42 +41,68 @@ Sistema unificado para operar en vivo, simular y documentar las luces de cajones
 
 ## ⚙️ 2. Configuración de Variables de Entorno
 
-Para compilación/carga física por consola con `arduino-cli`, copiá la plantilla de ejemplo:
+Copiá la plantilla de ejemplo si necesitás personalizar variables locales:
 
 ```bash
 cp .env.example .env
 ```
 
 Variables documentadas en `.env.example`:
-- `ARDUINO_FQBN`: Placa objetivo (`arduino:avr:uno` o `arduino:avr:nano`).
-- `SERIAL_PORT`: Puerto USB local donde aparece el Arduino (`/dev/ttyUSB0`, `/dev/ttyACM0` o `COM3`).
-- `SERIAL_BAUD`: Velocidad del Monitor Serie para diagnóstico (`9600`).
+
+| Variable | Valor por Defecto | Uso |
+| :--- | :--- | :--- |
+| `VITE_APP_TITLE` | `"Club Fortín Barracas — Simulador 3D & Secuenciador"` | Título mostrado en el encabezado de la app web |
+| `VITE_ENABLE_BLOOM` | `"true"` | Activa o desactiva el efecto `Bloom` cálido en WebGL (`"true"` \| `"false"`) |
+| `ARDUINO_FQBN` | `arduino:avr:uno` | Placa objetivo para `arduino-cli` (`uno` o `nano`) |
+| `SERIAL_PORT` | `/dev/ttyUSB0` | Puerto USB local para carga física de firmware |
+| `SERIAL_BAUD` | `9600` | Velocidad del monitor serie |
 
 ---
 
-## 🧪 3. Verificación Local y Simulación
+## 📦 3. Instalación de Dependencias y Desarrollo Local
 
-### A. Tests Unitarios del Firmware C++ (Sin Hardware)
 ```bash
+pnpm install
+pnpm run dev
+```
+
+Abrí **`http://localhost:5173`** en tu navegador.
+
+### Scripts de Verificación y Testing
+
+```bash
+# Tests unitarios y de componentes (Vitest)
+pnpm test
+
+# Chequeo estricto de tipos TypeScript
+npx tsc --noEmit
+
+# Compilación de producción (Vite)
+pnpm run build
+
+# Tests End-to-End en navegador real (Playwright)
+pnpm run test:e2e
+
+# Suite C++11 del firmware embebido y compatibilidad Tinkercad
 bash firmware/scripts/test-firmware.sh
 ```
 
-### B. Simulación en Tinkercad Circuits
-Seguí la guía completa en [`firmware/tinkercad/GUIA_ARMADO_TINKERCAD.md`](./firmware/tinkercad/GUIA_ARMADO_TINKERCAD.md) y pegá el contenido de [`firmware/tinkercad/secuenciador_tinkercad.ino`](./firmware/tinkercad/secuenciador_tinkercad.ino) en la pestaña **Código → Texto**.
-
-### C. Compilación y Carga Física en Arduino (`arduino-cli`)
-```bash
-source .env
-arduino-cli compile --fqbn "$ARDUINO_FQBN" ./firmware/secuenciador
-arduino-cli upload -p "$SERIAL_PORT" --fqbn "$ARDUINO_FQBN" ./firmware/secuenciador
-```
-
 ---
 
-## 🚀 Despliegue en Producción (`vercel` para Web 3D / Flash USB para Firmware)
+## 🚀 Despliegue en Producción
 
-- **Firmware Embebido:** Se graba directamente en la memoria Flash del ATmega328P vía USB (`arduino-cli upload` o Arduino IDE).
-- **Simulador Web 3D (Épica 2 `FAC-338`):** Destino **`vercel`** (SPA estática con `vite build`, `vercel.json` rewrite y cero backend/DB).
+El Simulador Web 3D tiene `deploy_target: vercel` (SPA 100% estática y stateless sin base de datos ni cookies/analytics, con reescritura SPA configurada en [`vercel.json`](./vercel.json)).
+
+1. Importar el repositorio en **Vercel** (rama `main` para producción).
+2. Configurar los parámetros de build:
+   - **Framework Preset:** `Vite`
+   - **Install Command:** `pnpm install`
+   - **Build Command:** `pnpm run build`
+   - **Output Directory:** `dist`
+3. Cargar en **Project Settings → Environment Variables** las variables `VITE_*` definidas en [`.env.example`](./.env.example):
+   - `VITE_APP_TITLE`
+   - `VITE_ENABLE_BLOOM`
+4. **Firmware Embebido:** Se compila y graba por separado en la memoria Flash del ATmega328P vía USB (`arduino-cli upload` o Arduino IDE).
 
 ### ⚡ Checklist de Seguridad Eléctrica Antes de Conectar a 220V (Club Fortín Barracas)
 1. **Aislación 5V / 220V:** Verificar fuente de 5V DC aislada y optoacoplamiento íntegro (SSR con cruce por cero o `MOC3021`/`MOC3041` + `BT136`/`BT138`) antes de enchufar las 2 tiras de canales de la pista.
