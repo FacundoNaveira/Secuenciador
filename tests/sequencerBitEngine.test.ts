@@ -170,9 +170,11 @@ describe('filamentThermal', () => {
 
     const rgbOff = filamentLevelToRgb(0);
     const rgbHot = filamentLevelToRgb(1);
-    expect(rgbOff[0]).toBeCloseTo(0.08, 2);
+    expect(rgbOff[0]).toBeCloseTo(0.014, 3);
+    expect(rgbOff[2]).toBeCloseTo(0.018, 3);
     expect(rgbHot[0]).toBeCloseTo(1.0, 2);
-    expect(rgbHot[2]).toBeCloseTo(0.56, 2);
+    expect(rgbHot[1]).toBeCloseTo(0.80, 2);
+    expect(rgbHot[2]).toBeCloseTo(0.35, 2);
   });
 });
 

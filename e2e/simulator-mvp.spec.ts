@@ -139,8 +139,11 @@ test.describe('Simulador 3D Club Fortin Barracas — Fase 1 MVP', () => {
         const cy = box.y + box.height * 0.4;
         await page.mouse.move(cx, cy);
         await page.mouse.down({ button: 'left' });
-        await page.mouse.move(cx + 120, cy + 30, { steps: 6 });
+        await page.mouse.move(cx + 60, cy + 15, { steps: 3 });
+        await expect(page.getByTestId('unity-virtual-cursor')).toHaveCount(0);
+        await page.mouse.move(cx + 120, cy + 30, { steps: 3 });
         await page.mouse.up({ button: 'left' });
+        await expect(page.getByTestId('unity-virtual-cursor')).toHaveCount(0);
       }
     } else {
       await expect(page.getByTestId('webgl-fallback')).toBeVisible();

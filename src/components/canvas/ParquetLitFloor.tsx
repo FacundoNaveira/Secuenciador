@@ -49,6 +49,7 @@ const FRAGMENT_SHADER = /* glsl */ `
     float plankVar = dot(woodAlbedo, vec3(0.299, 0.587, 0.114));
 
     vec3 V = normalize(cameraPosition - vWorldPos);
+    float fresnel = 0.65 + 2.10 * pow(1.0 - clamp(V.y, 0.0, 1.0), 2.0);
     vec3 totalDiffuse = woodAlbedo * uAmbientLevel;
     vec3 totalSpecular = vec3(0.0);
 
@@ -73,21 +74,20 @@ const FRAGMENT_SHADER = /* glsl */ `
           0.45,
           dot(toFloor / max(distXZ, 0.001), inward)
         );
-        float atten = (1.0 / (1.0 + 0.85 * distXZ + 0.55 * distXZ * distXZ))
-          * smoothstep(6.5, 0.8, distXZ);
+        float attenDiff = (1.0 / (1.0 + 0.9 * distXZ + 0.65 * distXZ * distXZ))
+          * smoothstep(7.5, 0.6, distXZ);
+        float specReach = (1.0 / (1.0 + 0.16 * distXZ + 0.025 * distXZ * distXZ))
+          * smoothstep(16.0, 0.5, distXZ);
 
         vec3 L = normalize(lightPos - vWorldPos);
         float NdotL = max(L.y, 0.0);
-        float diff = (NdotL + 0.22) * atten * dirMask;
+        float diff = (NdotL + 0.22) * attenDiff * dirMask;
 
-        vec3 H = normalize(L + V);
-        float NdotH = max(H.y, 0.0);
-        float shininess = 38.0 + plankVar * 12.0;
-        float spec = pow(NdotH, shininess)
-          * 0.48
-          * atten
-          * dirMask
-          * smoothstep(0.0, 0.25, V.y);
+        vec3 R = vec3(-L.x, L.y, -L.z);
+        float RdotV = max(dot(R, V), 0.0);
+        float coreSpec = pow(RdotV, 55.0) * 1.15;
+        float satinSpec = pow(RdotV, 16.0) * 0.34;
+        float spec = (coreSpec + satinSpec) * fresnel * specReach * dirMask;
 
         vec3 bulbWarm = vec3(1.0, 0.72, 0.34) * lvl;
         totalDiffuse += woodAlbedo * bulbWarm * diff * 0.85;
@@ -97,28 +97,26 @@ const FRAGMENT_SHADER = /* glsl */ `
 
     if (uFloronLevel > 0.01) {
       for (int j = 0; j < 10; j++) {
-        vec3 fPos = vec3(uFlorones[j].x, 5.8, uFlorones[j].y);
-        vec3 fL = normalize(fPos - vWorldPos);
-        float spotCone = pow(max(fL.y, 0.0), 3.2);
-        float fDist = length(fPos - vWorldPos);
-        float fAtten = 18.0 / (4.0 + 0.35 * fDist * fDist);
+        float rFloor = length(vWorldPos.xz - uFlorones[j]);
+        float innerCone = 0.44 * exp(-(rFloor * rFloor) / (2.0 * 0.64 * 0.64));
+        float ovalHalo = 0.10 * exp(-(rFloor * rFloor) / (2.0 * 1.60 * 1.60));
+        float fDiff = innerCone + ovalHalo;
 
-        float fDiff = max(fL.y, 0.0) * spotCone * fAtten;
-        vec3 fH = normalize(fL + V);
-        float fSpec = pow(max(fH.y, 0.0), 28.0)
-          * 0.55
-          * spotCone
-          * fAtten
-          * smoothstep(0.0, 0.25, V.y);
+        vec3 fL = normalize(vec3(uFlorones[j].x, 5.8, uFlorones[j].y) - vWorldPos);
+        vec3 fR = vec3(-fL.x, fL.y, -fL.z);
+        float fSpec = pow(max(dot(fR, V), 0.0), 32.0)
+          * 0.30
+          * fresnel
+          * exp(-(rFloor * rFloor) / (2.0 * 2.4 * 2.4));
 
         vec3 floronWarm = vec3(1.0, 0.82, 0.52) * uFloronLevel;
-        totalDiffuse += woodAlbedo * floronWarm * fDiff * 0.55;
+        totalDiffuse += woodAlbedo * floronWarm * fDiff * 0.85;
         totalSpecular += vec3(1.0, 0.88, 0.65) * uFloronLevel * fSpec;
       }
     }
 
     vec3 litColor = totalDiffuse + totalSpecular;
-    litColor = litColor / (1.0 + litColor * 0.32);
+    litColor = litColor / (1.0 + litColor * 0.35);
 
     gl_FragColor = vec4(litColor, 1.0);
   }
@@ -139,20 +137,21 @@ function createParquetTexture(): THREE.CanvasTexture | null {
   ctx.fillStyle = CLUB_PALETTE.parquetWood;
   ctx.fillRect(0, 0, 512, 512);
 
-  const plankCols = 8;
-  const plankRows = 16;
+  const plankCols = 32;
+  const plankRows = 8;
   const colW = 512 / plankCols;
   const rowH = 512 / plankRows;
 
   for (let c = 0; c < plankCols; c += 1) {
-    for (let r = 0; r < plankRows; r += 1) {
-      const shade = ((c * 7 + r * 13) % 5) - 2;
-      const lightness = shade * 4;
+    const staggerY = (c % 2) * (rowH * 0.5);
+    for (let r = -1; r < plankRows; r += 1) {
+      const shade = ((c * 7 + (r + 2) * 13) % 5) - 2;
+      const lightness = shade * 3;
       const red = Math.min(255, Math.max(0, 200 + lightness));
       const green = Math.min(255, Math.max(0, 139 + Math.round(lightness * 0.8)));
       const blue = Math.min(255, Math.max(0, 75 + Math.round(lightness * 0.5)));
       ctx.fillStyle = `rgb(${red}, ${green}, ${blue})`;
-      ctx.fillRect(c * colW + 1, r * rowH + 1, colW - 2, rowH - 2);
+      ctx.fillRect(c * colW + 0.5, r * rowH + staggerY + 0.5, colW - 1, rowH - 1);
     }
   }
 

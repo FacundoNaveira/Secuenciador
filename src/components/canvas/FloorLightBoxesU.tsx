@@ -58,7 +58,7 @@ export function FloorLightBoxesU({
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         bulbMesh.setMatrixAt(idx, dummy.matrix);
-        TEMP_COLOR.setRGB(0.1, 0.07, 0.05);
+        TEMP_COLOR.setRGB(0.014, 0.014, 0.018);
         bulbMesh.setColorAt(idx, TEMP_COLOR);
       });
 
@@ -75,11 +75,7 @@ export function FloorLightBoxesU({
     for (let ch = 0; ch < 4; ch += 1) {
       const level = levels[ch] ?? 0;
       const [r, g, b] = filamentLevelToRgb(level);
-      CHANNEL_CORE_COLORS[ch]?.setRGB(
-        Math.min(1, r + 0.02),
-        Math.min(1, g + 0.02 + level * 0.02),
-        Math.min(1, b + 0.02 + level * 0.06)
-      );
+      CHANNEL_CORE_COLORS[ch]?.setRGB(r, g, b);
     }
 
     const bulbMesh = bulbsRef.current;
@@ -110,7 +106,7 @@ export function FloorLightBoxesU({
         receiveShadow
       >
         <boxGeometry args={[BOX_LENGTH_METERS, 0.16, BOX_WIDTH_METERS]} />
-        <meshStandardMaterial color="#cbd5e1" roughness={0.34} metalness={0.58} />
+        <meshStandardMaterial color="#94a3b8" roughness={0.38} metalness={0.62} />
       </instancedMesh>
 
       {/* 105 bombitas incandescentes cálidas limpias sin aura circular */}
