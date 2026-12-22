@@ -50,10 +50,8 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 V = normalize(cameraPosition - vWorldPos);
     float grazing = 1.0 - clamp(V.y, 0.0, 1.0);
     float fresnel = 0.65 + 2.10 * pow(grazing, 2.0);
-    float grazingPow12 = pow(grazing, 1.2);
-    float grazingPow125 = pow(grazing, 1.25);
-    float streakLen = 0.34 + 0.28 * grazingPow12;
-    float streakGain = 1.95 + 1.65 * grazingPow125;
+    float plankLum = dot(woodAlbedo, vec3(0.299, 0.587, 0.114));
+    float woodShimmer = 0.86 + 0.24 * sin(vWorldPos.z * 36.0 + vWorldPos.x * 14.0) * (0.45 + 0.55 * plankLum);
     vec3 warmDiffuseColor = woodAlbedo * vec3(1.0, 0.64, 0.16);
     vec3 totalDiffuse = woodAlbedo * uAmbientLevel;
     vec3 totalSpecular = vec3(0.0);
@@ -72,35 +70,53 @@ const FRAGMENT_SHADER = /* glsl */ `
         vec2 bulbXZ = uBulbs[i].xy;
         vec2 toFloor = vWorldPos.xz - bulbXZ;
 
-        // Compact reflection (< 1.35 m) and near diffuse (< 0.8 m): skip distant bulbs early
-        if (abs(toFloor.x) < 1.45 && abs(toFloor.y) < 1.45) {
+        // Early-out espacial acorde al alcance máximo rasante (~2.80 m)
+        if (abs(toFloor.x) < 2.95 && abs(toFloor.y) < 2.95) {
           vec2 inward = uBulbs[i].zw;
           float distXZ = length(toFloor);
-          float dirMask = smoothstep(-0.06, 0.35, dot(toFloor / max(distXZ, 0.001), inward));
+          float dirMask = smoothstep(-0.06, 0.32, dot(toFloor / max(distXZ, 0.001), inward));
 
-          // 1. Baño difuso muy compacto al pie del cajón (no ensancha la luz en la cancha)
-          float nearDiff = 0.38 * exp(-(distXZ * distXZ) / (2.0 * 0.24 * 0.24)) * dirMask;
+          // 1. Pequeño halo cálido pegado a la base de la lámpara
+          float nearDiff = 0.45 * exp(-(distXZ * distXZ) / (2.0 * 0.22 * 0.22)) * dirMask;
 
-          // 2. Línea/haz de reflejo compacto, pegado al cajón (< 1.35 m) y bien intenso
+          // 2. Reflejo especular cónico invertido: ancho junto a la lámpara y afinándose como aguja hacia el POV
           vec2 bulbToCam = cameraPosition.xz - bulbXZ;
           float camDistXZ = length(bulbToCam);
           vec2 rayDir = bulbToCam / max(camDistXZ, 0.001);
           float s = dot(toFloor, rayDir);
           float perp = abs(toFloor.x * (-rayDir.y) + toFloor.y * rayDir.x);
 
-          float streakSpec = 0.0;
-          if (s > 0.0 && s < camDistXZ && s < 1.35 && perp < 0.5) {
-            float halfWidth = 0.048 + 0.030 * s;
-            float lateralProfile = exp(-(perp * perp) / (2.0 * halfWidth * halfWidth));
-            float longProfile = smoothstep(0.0, 0.10, s)
-              * exp(-s / streakLen)
-              * (1.0 - smoothstep(0.28, 1.35, s));
-            float inwardRayMask = smoothstep(-0.05, 0.28, dot(rayDir, inward));
-            streakSpec = lateralProfile * longProfile * inwardRayMask * streakGain;
+          // Elevación angular real del observador respecto a ESTA bombita (rasante en lejos, corto en cenital)
+          float viewElev = cameraPosition.y / max(camDistXZ, 0.6);
+          float bulbGrazing = 1.0 / (1.0 + viewElev * 3.0);
+          float maxReach = 0.75 + 2.05 * bulbGrazing;
+
+          if (s > 0.0 && s < camDistXZ && s < maxReach && perp < 0.38) {
+            float t = clamp(s / maxReach, 0.0, 1.0);
+
+            // SE AFINA con la distancia (t: 0 -> 1): de más ancho que la bombita a aguja más fina que la bombita
+            float coreHalfW = mix(0.066, 0.010, pow(t, 0.62));
+            float haloHalfW = mix(0.130, 0.024, pow(t, 0.55));
+
+            float coreLat = exp(-(perp * perp) / (2.0 * coreHalfW * coreHalfW));
+            float haloLat = exp(-(perp * perp) / (2.0 * haloHalfW * haloHalfW));
+
+            // Caída longitudinal suave hacia la punta fina + micro-veta de madera en la cola
+            float longEnv = smoothstep(0.0, 0.06, s)
+              * pow(1.0 - t, 1.55)
+              * mix(1.0, woodShimmer, smoothstep(0.12, 0.75, t));
+
+            float inwardRayMask = smoothstep(-0.05, 0.25, dot(rayDir, inward));
+            float fresnelBoost = 1.25 + 2.10 * bulbGrazing;
+
+            float coreEnergy = coreLat * longEnv * inwardRayMask * fresnelBoost * 2.35;
+            float haloEnergy = haloLat * longEnv * inwardRayMask * fresnelBoost * 0.75;
+
+            // Núcleo blanco-cálido incandescente + halo dorado-ámbar
+            totalSpecular += (vec3(1.0, 0.96, 0.84) * coreEnergy + vec3(1.0, 0.66, 0.18) * haloEnergy) * lvl;
           }
 
           totalDiffuse += warmDiffuseColor * lvl * nearDiff;
-          totalSpecular += vec3(1.0, 0.72, 0.24) * lvl * streakSpec;
         }
       }
     }
@@ -130,9 +146,11 @@ const FRAGMENT_SHADER = /* glsl */ `
     }
 
     vec3 litColor = totalDiffuse + totalSpecular;
-    litColor = litColor / (1.0 + litColor * 0.35);
+    vec3 mapped = (litColor * (1.22 + litColor * 0.48)) / (1.0 + litColor * (1.08 + litColor * 0.48));
+    float peak = max(mapped.r, max(mapped.g, mapped.b));
+    mapped = mix(mapped, vec3(1.0, 0.97, 0.90) * min(peak, 1.0), smoothstep(0.70, 1.0, peak) * 0.60);
 
-    gl_FragColor = vec4(litColor, 1.0);
+    gl_FragColor = vec4(clamp(mapped, 0.0, 1.0), 1.0);
   }
 `;
 
