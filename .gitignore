@@ -28,6 +28,7 @@ Thumbs.db
 # Web / Node / Vite / Testing
 node_modules/
 dist/
+*.tsbuildinfo
 coverage/
 playwright-report/
 test-results/
