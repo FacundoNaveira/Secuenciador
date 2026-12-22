@@ -145,19 +145,18 @@ describe('sequencerBitEngine (1:1 C++ parity)', () => {
 });
 
 describe('filamentThermal', () => {
-  it('models asymmetric rise (>0.85 in 80ms) and warm decay (0.55..0.75 at 80ms, 0 after ~1500ms)', () => {
-    let levels = stepFilamentThermalLevels([0, 0, 0, 0], 0b0001, 80, DEFAULT_FILAMENT_CONFIG);
-    expect(levels[0]).toBeGreaterThan(0.85);
+  it('models fast rise (>0.90 in 40ms) and warm decay (0.15..0.35 at 50ms, 0 at 160ms)', () => {
+    let levels = stepFilamentThermalLevels([0, 0, 0, 0], 0b0001, 40, DEFAULT_FILAMENT_CONFIG);
+    expect(levels[0]).toBeGreaterThan(0.90);
     expect(levels[1]).toBe(0);
 
-    // Turn off channel 1 and let it decay for 80ms from 1.0
-    levels = stepFilamentThermalLevels([1, 0, 0, 0], 0b0000, 80, DEFAULT_FILAMENT_CONFIG);
-    expect(levels[0]).toBeGreaterThan(0.55);
-    expect(levels[0]).toBeLessThan(0.75);
+    // Turn off channel 1 and let it decay for 50ms from 1.0
+    levels = stepFilamentThermalLevels([1, 0, 0, 0], 0b0000, 50, DEFAULT_FILAMENT_CONFIG);
+    expect(levels[0]).toBeGreaterThan(0.15);
+    expect(levels[0]).toBeLessThan(0.35);
 
-    // After 1500ms in two steps (capped at 1000ms per call), should decay to 0
-    levels = stepFilamentThermalLevels(levels, 0b0000, 800, DEFAULT_FILAMENT_CONFIG);
-    levels = stepFilamentThermalLevels(levels, 0b0000, 800, DEFAULT_FILAMENT_CONFIG);
+    // After 160ms, should decay completely to 0
+    levels = stepFilamentThermalLevels([1, 0, 0, 0], 0b0000, 160, DEFAULT_FILAMENT_CONFIG);
     expect(levels[0]).toBe(0);
   });
 

@@ -221,7 +221,8 @@ export function SequencerConsoleHUD({
             type="button"
             data-testid="btn-full-on"
             disabled={!enableFullOn}
-            onPointerDown={() => {
+            onPointerDown={(e) => {
+              e.preventDefault();
               if (enableFullOn) {
                 onFullOnPressChange(true);
               }
@@ -248,7 +249,7 @@ export function SequencerConsoleHUD({
             }}
             aria-pressed={enableFullOn && fullOnPressed}
             aria-label="Pulsador momentáneo Full On (Atajo F)"
-            className={`flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+            className={`flex select-none items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
               !enableFullOn
                 ? 'cursor-not-allowed border-slate-800 bg-slate-900/40 text-slate-500'
                 : fullOnPressed

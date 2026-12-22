@@ -85,6 +85,10 @@ export function App() {
     });
   }, []);
 
+  const handleManualCameraInteract = useCallback(() => {
+    setActiveCameraPreset('free');
+  }, []);
+
   // Real-time 60 FPS loop: updates thermal ref without triggering 60Hz React re-renders
   useEffect(() => {
     let animationFrameId = 0;
@@ -189,7 +193,7 @@ export function App() {
   return (
     <div
       data-testid="app-root"
-      className="flex h-screen w-screen flex-col overflow-hidden bg-slate-950 text-slate-100"
+      className="flex h-screen w-screen select-none flex-col overflow-hidden bg-slate-950 text-slate-100"
     >
       <header
         data-testid="app-header"
@@ -210,7 +214,7 @@ export function App() {
         <SceneCanvas
           thermalLevelsRef={thermalLevelsRef}
           activeCameraPreset={activeCameraPreset}
-          onManualCameraInteract={() => setActiveCameraPreset('free')}
+          onManualCameraInteract={handleManualCameraInteract}
           showAmbientWorkLights={showAmbientWorkLights}
         />
 

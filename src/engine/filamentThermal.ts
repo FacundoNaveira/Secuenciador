@@ -1,13 +1,13 @@
 export type ChannelThermalLevels = readonly [number, number, number, number];
 
 export interface FilamentThermalConfig {
-  readonly riseTauMs: number; // default 38
-  readonly decayTauMs: number; // default 210
+  readonly riseTauMs: number; // default 16
+  readonly decayTauMs: number; // default 38
 }
 
 export const DEFAULT_FILAMENT_CONFIG: FilamentThermalConfig = {
-  riseTauMs: 38,
-  decayTauMs: 210,
+  riseTauMs: 16,
+  decayTauMs: 38,
 };
 
 function clamp01(value: number): number {
@@ -55,7 +55,7 @@ export function stepFilamentThermalLevels(
     const alpha = 1 - Math.exp(-clampedDelta / tau);
     let next = prev + (target - prev) * alpha;
 
-    if (target === 0 && next < 0.002) {
+    if (target === 0 && next < 0.02) {
       next = 0;
     } else if (target === 1 && next > 0.998) {
       next = 1;

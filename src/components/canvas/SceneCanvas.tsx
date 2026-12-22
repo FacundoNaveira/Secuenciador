@@ -1,6 +1,13 @@
-import { Component, type ErrorInfo, type JSX, type MutableRefObject, type ReactNode } from 'react';
+import {
+  Component,
+  memo,
+  type ErrorInfo,
+  type JSX,
+  type MutableRefObject,
+  type ReactNode,
+} from 'react';
 import { Canvas } from '@react-three/fiber';
-import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import * as THREE from 'three';
 import {
   CAMERA_PRESETS,
   type CameraPresetId,
@@ -11,6 +18,24 @@ import { isWebGLAvailable } from '@/utils/webglSupport';
 import { ClubBarracasVenue } from './ClubBarracasVenue';
 import { FloorLightBoxesU } from './FloorLightBoxesU';
 import { CameraRig } from './CameraRig';
+
+const CANVAS_DPR: [number, number] = [1, 2];
+
+const CANVAS_CAMERA_CONFIG = {
+  position: [...CAMERA_PRESETS.front.position] as [number, number, number],
+  fov: 50,
+  near: 0.1,
+  far: 120,
+};
+
+const CANVAS_GL_CONFIG: Partial<THREE.WebGLRendererParameters> & {
+  toneMapping?: THREE.ToneMapping;
+  toneMappingExposure?: number;
+} = {
+  antialias: true,
+  toneMapping: THREE.ACESFilmicToneMapping,
+  toneMappingExposure: 1.0,
+};
 
 export interface SceneCanvasProps {
   readonly thermalLevelsRef: MutableRefObject<ChannelThermalLevels>;
@@ -68,7 +93,7 @@ function WebGLFallbackPanel(): JSX.Element {
   );
 }
 
-export function SceneCanvas({
+export const SceneCanvas = memo(function SceneCanvas({
   thermalLevelsRef,
   activeCameraPreset,
   onManualCameraInteract,
@@ -79,8 +104,6 @@ export function SceneCanvas({
     return <WebGLFallbackPanel />;
   }
 
-  const initialPreset = CAMERA_PRESETS.front;
-
   return (
     <CanvasErrorBoundary fallback={<WebGLFallbackPanel />}>
       <div
@@ -88,14 +111,9 @@ export function SceneCanvas({
         className="relative h-full w-full bg-slate-950"
       >
         <Canvas
-          dpr={[1, 2]}
-          camera={{
-            position: [...initialPreset.position],
-            fov: 50,
-            near: 0.1,
-            far: 120,
-          }}
-          gl={{ antialias: true }}
+          dpr={CANVAS_DPR}
+          camera={CANVAS_CAMERA_CONFIG}
+          gl={CANVAS_GL_CONFIG}
         >
           <color attach="background" args={['#050811']} />
           <fog attach="fog" args={['#050811', 28, 62]} />
@@ -104,19 +122,16 @@ export function SceneCanvas({
             showAmbientWorkLights={showAmbientWorkLights}
             showLedScreenGlow
           />
-          <FloorLightBoxesU thermalLevelsRef={thermalLevelsRef} />
+          <FloorLightBoxesU
+            thermalLevelsRef={thermalLevelsRef}
+            enableGlowHalos={bloomEnabled}
+          />
           <CameraRig
             activeCameraPreset={activeCameraPreset}
             onManualCameraInteract={onManualCameraInteract}
           />
-
-          {bloomEnabled && (
-            <EffectComposer>
-              <Bloom luminanceThreshold={1.0} mipmapBlur intensity={1.15} />
-            </EffectComposer>
-          )}
         </Canvas>
       </div>
     </CanvasErrorBoundary>
   );
-}
+});
