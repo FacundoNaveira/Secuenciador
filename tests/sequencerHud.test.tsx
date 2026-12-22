@@ -188,5 +188,9 @@ describe('CameraPresetBar', () => {
 
     fireEvent.click(screen.getByTestId('toggle-work-lights'));
     expect(onToggleAmbientWorkLights).toHaveBeenCalledTimes(1);
+
+    expect(screen.getByTestId('camera-controls-hint')).toHaveTextContent(
+      'WASD / Flechas + Q/E'
+    );
   });
 });

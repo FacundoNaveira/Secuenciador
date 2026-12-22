@@ -80,6 +80,13 @@ export function CameraPresetBar({
         <Lightbulb className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{showAmbientWorkLights ? 'Luz Sala: ON' : 'Modo Show'}</span>
       </button>
+
+      <span
+        data-testid="camera-controls-hint"
+        className="hidden items-center rounded-xl border border-slate-800 bg-slate-900/80 px-2.5 py-1 text-[11px] font-medium text-slate-300 lg:inline-flex"
+      >
+        WASD / Flechas + Q/E • Mouse: Mirar
+      </span>
     </div>
   );
 }
