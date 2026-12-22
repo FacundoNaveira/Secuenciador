@@ -13,9 +13,9 @@ Sistema unificado para operar en vivo, simular en 3D y documentar las luces de c
    - Lógica determinística por operadores y máscaras de 4 bits (`0001`, `0010`, `0100`, `1000`).
    - Sketch modular para placa física ([`firmware/secuenciador/secuenciador.ino`](./firmware/secuenciador/secuenciador.ino) + [`firmware/secuenciador/sequencer_core.h`](./firmware/secuenciador/sequencer_core.h)) y sketch autocontenido para **Tinkercad Circuits** ([`firmware/tinkercad/secuenciador_tinkercad.ino`](./firmware/tinkercad/secuenciador_tinkercad.ino)).
    - Suite de pruebas unitarias C++ en consola sin hardware ([`firmware/scripts/test-firmware.sh`](./firmware/scripts/test-firmware.sh)).
-2. **Pilar 2 — Simulador Web 3D y Consola Interactiva (Raíz SPA, `deploy_target: vercel`) — ✅ Fase 1 MVP Completa:**
-   - Aplicación web en **React 19 + Vite + TypeScript + Three.js (`@react-three/fiber`, `@react-three/drei`, `@react-three/postprocessing`) + Tailwind CSS v4 + Framer Motion + Zod**.
-   - Motor TypeScript **1:1 bit a bit** (`src/engine/sequencerBitEngine.ts`), inercia térmica de filamento incandescente (`src/engine/filamentThermal.ts`), puente preparado para **Web Serial USB** (`src/engine/serialBridge.ts`), maqueta procedural del **Club Fortín Barracas**, 15 cajones en "U" con 105 lámparas en `InstancedMesh` + `Bloom` a 60 FPS, 3 presets de cámara + cámara libre y consola HUD con monitor binario vivo (`0001`..`1111`).
+2. **Pilar 2 — Simulador Web 3D y Consola Interactiva (Raíz SPA, `deploy_target: vercel`) — ✅ Fase 1.1 Completa:**
+   - Aplicación web en **React 19 + Vite + TypeScript + Three.js (`@react-three/fiber`, `@react-three/drei`) + Tailwind CSS v4 + Framer Motion + Zod**.
+   - Motor TypeScript **1:1 bit a bit** (`src/engine/sequencerBitEngine.ts`), inercia térmica rápida de filamento incandescente (`16/38 ms` en `src/engine/filamentThermal.ts`), puente preparado para **Web Serial USB** (`src/engine/serialBridge.ts`), maqueta procedural fiel del **Club Fortín Barracas** (marcación FIBA completa, pasillo en tribuna baja izquierda, aro delantero, telón en `-12.6` y 2 lingas de 5 florones), 15 cajones de `3.75 m` en "U" pegados punta con punta sobre la línea blanca con 105 lámparas + halos aditivos en `InstancedMesh` a 60 FPS (sin `EffectComposer`/flashbangs), cámara libre estilo Unity (`WASD` / Flechas + `Q/E` + `Shift` + Mouse) + 3 presets y consola HUD con monitor binario vivo (`0001`..`1111`).
 
 ---
 
@@ -28,6 +28,17 @@ Sistema unificado para operar en vivo, simular en 3D y documentar las luces de c
 | **`D6`** | `INPUT_PULLUP` | Llave **Blackout** (atajo `B`) | Cerrada a `GND` (`LOW`) fuerza **`0000`** manteniendo la térmica de 220V arriba |
 | **`D7`** | `INPUT_PULLUP` | Pulsador **Full On** (atajo `F`) | Pulsado a `GND` (`LOW`) enciende **`1111`** **pisando al Blackout** *(sujeto a `ENABLE_FULL_ON`)* |
 | **`D8`** | `INPUT_PULLUP` | Pulsador **Patrón** (atajo `P`) | Antirrebote `35 ms`. Cicla 3 patrones de 25%: **1. Giro Normal (`->`)**, **2. Giro Invertido (`<-`)**, **3. Rebote (`<->`, 6 pasos)** |
+
+### 🎮 Controles de Cámara 3D (Estilo Unity Scene View)
+
+| Entrada | Acción |
+| :--- | :--- |
+| **`W / S` o `↑ / ↓`** | Avanzar / retroceder en dirección de la cámara |
+| **`A / D` o `← / →`** | Desplazamiento lateral (*strafe*) |
+| **`E / Q`** | Subir / bajar verticalmente |
+| **`Shift`** | Acelerar vuelo (*sprint* `17.5 m/s`) |
+| **Arrastrar Mouse (Izq/Der)** | Rotar vista libremente en primera persona sobre el canvas |
+| **Rueda del Mouse** | Zoom suave (*dolly*) a lo largo del eje de visión |
 
 ---
 

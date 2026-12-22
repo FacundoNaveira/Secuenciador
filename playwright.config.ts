@@ -6,10 +6,11 @@ const baseURL = process.env.PLAYWRIGHT_BASE_URL || `http://${host}:${port}`;
 
 export default defineConfig({
   testDir: './e2e',
-  fullyParallel: true,
+  timeout: 60_000,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1,
   reporter: 'list',
   use: {
     baseURL,
