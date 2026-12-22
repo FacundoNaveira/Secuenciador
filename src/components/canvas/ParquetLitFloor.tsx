@@ -70,50 +70,51 @@ const FRAGMENT_SHADER = /* glsl */ `
         vec2 bulbXZ = uBulbs[i].xy;
         vec2 toFloor = vWorldPos.xz - bulbXZ;
 
-        // Early-out espacial acorde al alcance máximo rasante (~2.80 m)
-        if (abs(toFloor.x) < 2.95 && abs(toFloor.y) < 2.95) {
+        // Early-out espacial acorde al nuevo alcance rasante (~3.5 m, con perp angosto < 0.22 m)
+        if (abs(toFloor.x) < 4.35 && abs(toFloor.y) < 4.35) {
           vec2 inward = uBulbs[i].zw;
           float distXZ = length(toFloor);
-          float dirMask = smoothstep(-0.06, 0.32, dot(toFloor / max(distXZ, 0.001), inward));
+          float dirMask = smoothstep(-0.05, 0.28, dot(toFloor / max(distXZ, 0.001), inward));
 
-          // 1. Pequeño halo cálido pegado a la base de la lámpara
-          float nearDiff = 0.45 * exp(-(distXZ * distXZ) / (2.0 * 0.22 * 0.22)) * dirMask;
+          // 1. Brillo basal mínimo del ancho exacto de la bombita (no ensancha la base en forma de triángulo gordo)
+          float nearDiff = 0.20 * exp(-(distXZ * distXZ) / (2.0 * 0.10 * 0.10)) * dirMask;
 
-          // 2. Reflejo especular cónico invertido: ancho junto a la lámpara y afinándose como aguja hacia el POV
+          // 2. Estela especular esbelta: nace del ancho exacto de la lámpara y se estira afinándose en aguja (~3.2 m rasante)
           vec2 bulbToCam = cameraPosition.xz - bulbXZ;
           float camDistXZ = length(bulbToCam);
           vec2 rayDir = bulbToCam / max(camDistXZ, 0.001);
           float s = dot(toFloor, rayDir);
           float perp = abs(toFloor.x * (-rayDir.y) + toFloor.y * rayDir.x);
 
-          // Elevación angular real del observador respecto a ESTA bombita (rasante en lejos, corto en cenital)
-          float viewElev = cameraPosition.y / max(camDistXZ, 0.6);
-          float bulbGrazing = 1.0 / (1.0 + viewElev * 3.0);
-          float maxReach = 0.75 + 2.05 * bulbGrazing;
+          if (perp < 0.22 && s > 0.0 && s < camDistXZ) {
+            float viewElev = cameraPosition.y / max(camDistXZ, 0.6);
+            float bulbGrazing = 1.0 / (1.0 + viewElev * 2.2);
+            float maxReach = 0.85 + 3.35 * pow(bulbGrazing, 1.3);
 
-          if (s > 0.0 && s < camDistXZ && s < maxReach && perp < 0.38) {
-            float t = clamp(s / maxReach, 0.0, 1.0);
+            if (s < maxReach) {
+              float t = clamp(s / maxReach, 0.0, 1.0);
 
-            // SE AFINA con la distancia (t: 0 -> 1): de más ancho que la bombita a aguja más fina que la bombita
-            float coreHalfW = mix(0.066, 0.010, pow(t, 0.62));
-            float haloHalfW = mix(0.130, 0.024, pow(t, 0.55));
+              // Ancho inicial = diámetro real de la bombita (r=0.052m => sigma 0.026m), afinándose hasta aguja fina (0.007m)
+              float coreHalfW = mix(0.026, 0.007, pow(t, 0.70));
+              float haloHalfW = mix(0.052, 0.015, pow(t, 0.65));
 
-            float coreLat = exp(-(perp * perp) / (2.0 * coreHalfW * coreHalfW));
-            float haloLat = exp(-(perp * perp) / (2.0 * haloHalfW * haloHalfW));
+              float coreLat = exp(-(perp * perp) / (2.0 * coreHalfW * coreHalfW));
+              float haloLat = exp(-(perp * perp) / (2.0 * haloHalfW * haloHalfW));
 
-            // Caída longitudinal suave hacia la punta fina + micro-veta de madera en la cola
-            float longEnv = smoothstep(0.0, 0.06, s)
-              * pow(1.0 - t, 1.55)
-              * mix(1.0, woodShimmer, smoothstep(0.12, 0.75, t));
+              // Caída longitudinal sostenida (no muere a los 60 cm; estira la aguja brillante y afina suave en la punta)
+              float longEnv = smoothstep(0.0, 0.05, s)
+                * exp(-t * 1.42)
+                * smoothstep(1.0, 0.32, t)
+                * mix(1.0, woodShimmer, smoothstep(0.10, 0.70, t));
 
-            float inwardRayMask = smoothstep(-0.05, 0.25, dot(rayDir, inward));
-            float fresnelBoost = 1.25 + 2.10 * bulbGrazing;
+              float inwardRayMask = smoothstep(-0.05, 0.25, dot(rayDir, inward));
+              float fresnelBoost = 1.35 + 2.25 * bulbGrazing;
 
-            float coreEnergy = coreLat * longEnv * inwardRayMask * fresnelBoost * 2.35;
-            float haloEnergy = haloLat * longEnv * inwardRayMask * fresnelBoost * 0.75;
+              float coreEnergy = coreLat * longEnv * inwardRayMask * fresnelBoost * 2.55;
+              float haloEnergy = haloLat * longEnv * inwardRayMask * fresnelBoost * 0.70;
 
-            // Núcleo blanco-cálido incandescente + halo dorado-ámbar
-            totalSpecular += (vec3(1.0, 0.96, 0.84) * coreEnergy + vec3(1.0, 0.66, 0.18) * haloEnergy) * lvl;
+              totalSpecular += (vec3(1.0, 0.96, 0.84) * coreEnergy + vec3(1.0, 0.68, 0.20) * haloEnergy) * lvl;
+            }
           }
 
           totalDiffuse += warmDiffuseColor * lvl * nearDiff;
