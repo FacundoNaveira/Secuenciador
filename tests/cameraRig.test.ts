@@ -22,6 +22,6 @@ describe('CameraRig helpers', () => {
       VENUE_CAMERA_BOUNDS.minY,
       VENUE_CAMERA_BOUNDS.maxZ,
     ]);
-    expect(clampCameraPosition(5, 12, -10)).toEqual([5, 12, -10]);
+    expect(clampCameraPosition(5, 8, -10)).toEqual([5, 8, -10]);
   });
 });

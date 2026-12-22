@@ -11,9 +11,10 @@ const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 describe('clubBarracasLayout', () => {
   it('defines coherent metric dimensions for court, hall, curtain, and stands', () => {
     expect(VENUE_DIMENSIONS.courtWidthX).toBeLessThan(VENUE_DIMENSIONS.hallWidthX);
-    expect(VENUE_DIMENSIONS.hallWidthX).toBe(24.6);
+    expect(VENUE_DIMENSIONS.hallWidthX).toBe(21.2);
     expect(VENUE_DIMENSIONS.courtLengthZ).toBeLessThan(VENUE_DIMENSIONS.hallLengthZ);
-    expect(VENUE_DIMENSIONS.curtainZ).toBe(-12.6);
+    expect(VENUE_DIMENSIONS.curtainZ).toBe(-11.3);
+    expect(VENUE_DIMENSIONS.operatorTableZ).toBe(-9.1);
     expect(VENUE_DIMENSIONS.rightBalconyY).toBeLessThan(VENUE_DIMENSIONS.wallHeightY);
     expect(VENUE_DIMENSIONS.wallHeightY).toBeLessThan(VENUE_DIMENSIONS.roofPeakHeightY);
     expect(VENUE_DIMENSIONS.leftTierStepHeight).toBeGreaterThan(0);
@@ -26,10 +27,10 @@ describe('clubBarracasLayout', () => {
     );
   });
 
-  it('defines 2 overhead floron lingas with 5 fixtures each at Z=-9.8 and Z=+10.2', () => {
+  it('defines 2 overhead floron lingas with 5 fixtures each at Z=-9.2 and Z=+8.8', () => {
     expect(OVERHEAD_FLORON_LINGAS).toHaveLength(2);
-    expect(OVERHEAD_FLORON_LINGAS[0].z).toBe(-9.8);
-    expect(OVERHEAD_FLORON_LINGAS[1].z).toBe(10.2);
+    expect(OVERHEAD_FLORON_LINGAS[0].z).toBe(-9.2);
+    expect(OVERHEAD_FLORON_LINGAS[1].z).toBe(8.8);
     for (const linga of OVERHEAD_FLORON_LINGAS) {
       expect(linga.fixtureXs).toHaveLength(5);
     }

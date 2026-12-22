@@ -29,18 +29,18 @@ describe('floorBoxesLayout', () => {
     expect(frontBoxes).toHaveLength(FRONT_END_BOX_COUNT);
     expect(rightBoxes).toHaveLength(RIGHT_SIDE_BOX_COUNT);
 
-    // Open end of "U" faces -Z: front-end on Z=+14.0, left on X=-7.5, right on X=+7.5
+    // Open end of "U" faces -Z: front-end on Z=+12.5, left on X=-5.8, right on X=+5.8
     for (const box of frontBoxes) {
-      expect(box.position[2]).toBe(14.0);
+      expect(box.position[2]).toBe(12.5);
     }
     for (const box of leftBoxes) {
-      expect(box.position[0]).toBe(-7.5);
+      expect(box.position[0]).toBe(-5.8);
     }
     for (const box of rightBoxes) {
-      expect(box.position[0]).toBe(7.5);
+      expect(box.position[0]).toBe(5.8);
     }
 
-    // Tip-to-tip contiguous spacing (gap = 0, center-to-center === BOX_LENGTH_METERS === 3.75)
+    // Tip-to-tip contiguous spacing (gap = 0, center-to-center === BOX_LENGTH_METERS === 2.90)
     for (let i = 1; i < leftBoxes.length; i += 1) {
       const dist = Math.abs(leftBoxes[i]!.position[2] - leftBoxes[i - 1]!.position[2]);
       expect(dist).toBeCloseTo(BOX_LENGTH_METERS, 3);
@@ -68,7 +68,8 @@ describe('floorBoxesLayout', () => {
     expect(CAMERA_PRESETS.front.position[2]).toBeGreaterThan(0);
     expect(CAMERA_PRESETS.operator.position[0]).toBeGreaterThan(0);
     expect(CAMERA_PRESETS.operator.position[2]).toBeLessThan(0);
-    expect(CAMERA_PRESETS.top.position[1]).toBeGreaterThan(20);
+    expect(CAMERA_PRESETS.top.position[1]).toBeGreaterThan(9.5);
+    expect(CAMERA_PRESETS.top.position[1]).toBeLessThan(11.2);
   });
 });
 

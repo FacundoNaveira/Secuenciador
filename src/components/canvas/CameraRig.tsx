@@ -6,9 +6,15 @@ import {
   type CameraPresetId,
 } from '@/constants/floorBoxesLayout';
 
+export interface VirtualCursorPosition {
+  readonly x: number;
+  readonly y: number;
+}
+
 export interface CameraRigProps {
   readonly activeCameraPreset: CameraPresetId;
   readonly onManualCameraInteract: () => void;
+  readonly onVirtualCursorChange?: (cursor: VirtualCursorPosition | null) => void;
 }
 
 export interface SphericalAngles {
@@ -26,12 +32,12 @@ export interface CameraBounds {
 }
 
 export const VENUE_CAMERA_BOUNDS: CameraBounds = {
-  minX: -15.5,
-  maxX: 15.5,
-  minY: 0.45,
-  maxY: 27.5,
-  minZ: -19.5,
-  maxZ: 23.5,
+  minX: -9.9,
+  maxX: 9.9,
+  minY: 0.5,
+  maxY: 10.9,
+  minZ: -14.6,
+  maxZ: 14.6,
 };
 
 const MIN_PITCH = -1.46;
@@ -91,6 +97,13 @@ export function computeYawPitchFromLookAt(
   return { yaw, pitch };
 }
 
+export function wrapCursorCoordinate(value: number, span: number): number {
+  if (!Number.isFinite(value) || !Number.isFinite(span) || span <= 0) {
+    return 0;
+  }
+  return ((value % span) + span) % span;
+}
+
 export function clampCameraPosition(
   x: number,
   y: number,
@@ -120,11 +133,16 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function CameraRig({
   activeCameraPreset,
   onManualCameraInteract,
+  onVirtualCursorChange,
 }: CameraRigProps): null {
   const { camera, gl } = useThree();
   const isTransitioningRef = useRef(false);
   const isDraggingRef = useRef(false);
+  const hasDraggedRef = useRef(false);
+  const pointerLockRequestedRef = useRef(false);
+  const dragOriginRef = useRef({ x: 0, y: 0 });
   const lastPointerRef = useRef({ x: 0, y: 0 });
+  const virtualCursorRef = useRef({ x: 0, y: 0 });
   const pressedKeysRef = useRef<Set<string>>(new Set());
 
   const initialPreset = CAMERA_PRESETS.front;
@@ -140,6 +158,9 @@ export function CameraRig({
 
   const onManualInteractRef = useRef(onManualCameraInteract);
   onManualInteractRef.current = onManualCameraInteract;
+
+  const onVirtualCursorChangeRef = useRef(onVirtualCursorChange);
+  onVirtualCursorChangeRef.current = onVirtualCursorChange;
 
   useEffect(() => {
     camera.rotation.order = 'YXZ';
@@ -164,12 +185,35 @@ export function CameraRig({
       }
     };
 
+    const releasePointerLock = () => {
+      if (
+        typeof document !== 'undefined' &&
+        document.pointerLockElement === domElement
+      ) {
+        try {
+          document.exitPointerLock?.();
+        } catch {
+          // Ignore pointer lock exit errors in synthetic environments
+        }
+      }
+    };
+
     const handlePointerDown = (e: PointerEvent) => {
       if (e.button !== 0 && e.button !== 2) {
         return;
       }
       isDraggingRef.current = true;
+      hasDraggedRef.current = false;
+      pointerLockRequestedRef.current = false;
+      dragOriginRef.current = { x: e.clientX, y: e.clientY };
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
+
+      const rect = domElement.getBoundingClientRect();
+      virtualCursorRef.current = {
+        x: wrapCursorCoordinate(e.clientX - rect.left, rect.width),
+        y: wrapCursorCoordinate(e.clientY - rect.top, rect.height),
+      };
+
       if (typeof domElement.setPointerCapture === 'function') {
         try {
           domElement.setPointerCapture(e.pointerId);
@@ -185,17 +229,63 @@ export function CameraRig({
       if (!isDraggingRef.current) {
         return;
       }
-      const dx = e.clientX - lastPointerRef.current.x;
-      const dy = e.clientY - lastPointerRef.current.y;
+
+      if (!hasDraggedRef.current) {
+        const dist = Math.hypot(
+          e.clientX - dragOriginRef.current.x,
+          e.clientY - dragOriginRef.current.y
+        );
+        if (dist > 2) {
+          hasDraggedRef.current = true;
+          if (
+            !pointerLockRequestedRef.current &&
+            typeof domElement.requestPointerLock === 'function'
+          ) {
+            pointerLockRequestedRef.current = true;
+            try {
+              Promise.resolve(domElement.requestPointerLock()).catch(() => {});
+            } catch {
+              // Ignore pointer lock rejections in headless/synthetic environments
+            }
+          }
+        }
+      }
+
+      const isPointerLocked =
+        typeof document !== 'undefined' &&
+        document.pointerLockElement === domElement;
+
+      const dx = isPointerLocked
+        ? e.movementX
+        : e.clientX - lastPointerRef.current.x;
+      const dy = isPointerLocked
+        ? e.movementY
+        : e.clientY - lastPointerRef.current.y;
       lastPointerRef.current = { x: e.clientX, y: e.clientY };
 
       yawRef.current -= dx * MOUSE_SENSITIVITY;
       pitchRef.current = clampPitch(pitchRef.current - dy * MOUSE_SENSITIVITY);
       camera.rotation.set(pitchRef.current, yawRef.current, 0, 'YXZ');
+
+      if (hasDraggedRef.current) {
+        const rect = domElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const nextCursor = {
+            x: wrapCursorCoordinate(virtualCursorRef.current.x + dx, rect.width),
+            y: wrapCursorCoordinate(virtualCursorRef.current.y + dy, rect.height),
+          };
+          virtualCursorRef.current = nextCursor;
+          onVirtualCursorChangeRef.current?.(nextCursor);
+        }
+      }
     };
 
     const stopDragging = () => {
       isDraggingRef.current = false;
+      hasDraggedRef.current = false;
+      pointerLockRequestedRef.current = false;
+      releasePointerLock();
+      onVirtualCursorChangeRef.current?.(null);
     };
 
     const handleContextMenu = (e: MouseEvent) => {
@@ -239,7 +329,7 @@ export function CameraRig({
 
     const handleWindowBlur = () => {
       pressedKeysRef.current.clear();
-      isDraggingRef.current = false;
+      stopDragging();
     };
 
     domElement.addEventListener('pointerdown', handlePointerDown);
@@ -266,6 +356,8 @@ export function CameraRig({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleWindowBlur);
+      releasePointerLock();
+      onVirtualCursorChangeRef.current?.(null);
     };
   }, [camera, gl]);
 

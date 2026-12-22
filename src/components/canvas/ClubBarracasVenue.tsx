@@ -62,9 +62,9 @@ function createParquetTexture(): THREE.CanvasTexture | null {
 function buildFestivalChairTransforms(): readonly ChairTransform[] {
   const chairs: ChairTransform[] = [];
   // 3 filas prolijas en la cabecera del público (+Z), mirando hacia el telón (-Z)
-  const frontRowsZ = [14.9, 15.65, 16.4];
+  const frontRowsZ = [13.4, 14.05, 14.7];
   for (const z of frontRowsZ) {
-    for (let x = -6.2; x <= 6.2; x += 0.72) {
+    for (let x = -5.2; x <= 5.2; x += 0.72) {
       if (Math.abs(x) < 0.55) {
         continue; // pasillo central
       }
@@ -73,13 +73,13 @@ function buildFestivalChairTransforms(): readonly ChairTransform[] {
   }
 
   // Hilera lateral baja derecha fuera de la cancha
-  for (let z = -10.5; z <= 10.5; z += 1.4) {
-    chairs.push({ x: 8.65, y: 0.24, z, rotY: -Math.PI / 2 });
+  for (let z = -8.5; z <= 10.5; z += 1.4) {
+    chairs.push({ x: 7.15, y: 0.24, z, rotY: -Math.PI / 2 });
   }
 
-  // Hilera lateral baja izquierda contra la tribuna (X = -9.25, dejando 1.75 m de pasillo)
-  for (let z = -10.5; z <= 10.5; z += 1.4) {
-    chairs.push({ x: -9.25, y: 0.24, z, rotY: Math.PI / 2 });
+  // Hilera lateral baja izquierda contra la tribuna (margen azul de 2.30 m)
+  for (let z = -8.5; z <= 10.5; z += 1.4) {
+    chairs.push({ x: -7.55, y: 0.24, z, rotY: Math.PI / 2 });
   }
 
   return chairs;
@@ -128,6 +128,7 @@ export function ClubBarracasVenue({
     ledScreenHeightY,
     rightBalconyY,
     leftTierStepHeight,
+    operatorTableZ,
   } = VENUE_DIMENSIONS;
 
   const halfHallW = hallWidthX / 2;
@@ -136,13 +137,13 @@ export function ClubBarracasVenue({
   const halfCourtL = courtLengthZ / 2;
   const lineW = 0.06;
 
-  const trussPositionsZ = [-13.5, -8.1, -2.7, 2.7, 8.1, 13.5];
-  const rightColumnPositionsZ = [-12, -6, 0, 6, 12];
+  const trussPositionsZ = [-12.5, -7.5, -2.5, 2.5, 7.5, 12.5];
+  const rightColumnPositionsZ = [-11.5, -5.75, 0, 5.75, 11.5];
 
-  // Constantes FIBA reglamentarias (llave 4.90x5.80, triple 6.75m desde aro en ±12.425)
-  const hoopCenterZ = halfCourtL - 1.575; // 12.425
-  const threePointStraightX = 6.6;
-  const threePointRadius = 6.75;
+  // Constantes de cancha de club adaptadas (aro en ±10.925, triple adaptado a ±5.80 con pasillo de esquina de 0.50 m)
+  const hoopCenterZ = halfCourtL - 1.575; // 10.925
+  const threePointStraightX = 5.3;
+  const threePointRadius = 5.45;
   const threePointAlpha = Math.acos(threePointStraightX / threePointRadius);
   const threePointTangentDeltaZ = Math.sqrt(
     threePointRadius * threePointRadius - threePointStraightX * threePointStraightX
@@ -236,8 +237,8 @@ export function ClubBarracasVenue({
 
         {/* Ambas cabeceras FIBA (-1 = fondo, +1 = frente) */}
         {([-1, 1] as const).map((endSign) => {
-          const freeThrowZ = endSign * 8.2;
-          const keyCenterZ = endSign * 11.1;
+          const freeThrowZ = endSign * (halfCourtL - 5.8);
+          const keyCenterZ = endSign * (halfCourtL - 2.9);
           const straightCenterZ = endSign * (halfCourtL - threePointStraightLen / 2);
           const arcCenterZ = endSign * hoopCenterZ;
           const freeThrowThetaStart = endSign === 1 ? 0 : Math.PI;
@@ -357,7 +358,7 @@ export function ClubBarracasVenue({
 
       {/* Techo Parabólico de Chapa Oscura + 6 Cabreadas Metálicas */}
       <mesh
-        position={[0, wallHeightY + 1.15, 0]}
+        position={[0, wallHeightY + 2.4, 0]}
         rotation={[0, 0, 0]}
       >
         <boxGeometry args={[hallWidthX + 0.6, 0.25, hallLengthZ + 0.6]} />
@@ -368,12 +369,12 @@ export function ClubBarracasVenue({
         />
       </mesh>
       {trussPositionsZ.map((z) => (
-        <group key={z} position={[0, wallHeightY + 0.7, z]}>
+        <group key={z} position={[0, wallHeightY + 1.4, z]}>
           <mesh>
             <boxGeometry args={[hallWidthX - 0.4, 0.18, 0.18]} />
             <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.45} />
           </mesh>
-          <mesh position={[0, (roofPeakHeightY - wallHeightY) * 0.35, 0]}>
+          <mesh position={[0, (roofPeakHeightY - wallHeightY) * 0.25, 0]}>
             <boxGeometry args={[hallWidthX * 0.55, 0.14, 0.14]} />
             <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.45} />
           </mesh>
@@ -400,7 +401,7 @@ export function ClubBarracasVenue({
           </mesh>
         ))}
         {/* Mesa / banco azul central del operador en planta baja hacia -Z */}
-        <mesh position={[halfHallW - 1.35, 0.48, -6.5]}>
+        <mesh position={[halfHallW - 1.35, 0.48, operatorTableZ]}>
           <boxGeometry args={[1.1, 0.95, 2.8]} />
           <meshStandardMaterial color={CLUB_PALETTE.perimeterBlue} roughness={0.55} />
         </mesh>
@@ -509,38 +510,38 @@ export function ClubBarracasVenue({
         </mesh>
       </group>
 
-      {/* Aro Delantero Visible (+Z) — El aro trasero queda oculto detrás del telón en Z = -12.6 */}
+      {/* Aro Delantero Visible (+Z) — El aro trasero queda oculto detrás del telón en Z = -11.3 */}
       <group name="front-basketball-hoop">
-        {/* Base / columna exterior jirafa en Z = +14.85 con acolchado azul */}
-        <mesh position={[0, 0.15, 15.1]}>
+        {/* Base / columna exterior jirafa en Z = +13.35 con acolchado azul */}
+        <mesh position={[0, 0.15, 13.6]}>
           <boxGeometry args={[1.1, 0.3, 1.4]} />
           <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.75} />
         </mesh>
-        <mesh position={[0, 1.85, 14.85]}>
+        <mesh position={[0, 1.85, 13.35]}>
           <boxGeometry args={[0.36, 3.4, 0.36]} />
           <meshStandardMaterial color={CLUB_PALETTE.perimeterBlue} roughness={0.65} />
         </mesh>
-        {/* Brazo superior hacia el tablero en Z = +12.80 */}
-        <mesh position={[0, 3.45, 13.85]}>
+        {/* Brazo superior hacia el tablero en Z = +11.30 */}
+        <mesh position={[0, 3.45, 12.35]}>
           <boxGeometry args={[0.18, 0.18, 2.1]} />
           <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.4} />
         </mesh>
         {/* Tablero rectangular (1.80 m x 1.05 m) */}
-        <mesh position={[0, 3.35, 12.8]}>
+        <mesh position={[0, 3.35, 11.3]}>
           <boxGeometry args={[1.8, 1.05, 0.06]} />
           <meshStandardMaterial color="#e2e8f0" roughness={0.3} />
         </mesh>
-        <mesh position={[0, 3.22, 12.76]}>
+        <mesh position={[0, 3.22, 11.26]}>
           <boxGeometry args={[0.59, 0.45, 0.02]} />
           <meshStandardMaterial color="#f8fafc" roughness={0.4} />
         </mesh>
-        {/* Aro naranja en Z = +12.425, Y = 3.05 */}
-        <mesh position={[0, 3.05, 12.425]} rotation={[Math.PI / 2, 0, 0]}>
+        {/* Aro naranja en Z = +10.925, Y = 3.05 */}
+        <mesh position={[0, 3.05, hoopCenterZ]} rotation={[Math.PI / 2, 0, 0]}>
           <torusGeometry args={[0.23, 0.022, 12, 24]} />
           <meshStandardMaterial color="#ea580c" roughness={0.4} metalness={0.3} />
         </mesh>
         {/* Red blanca */}
-        <mesh position={[0, 2.84, 12.425]}>
+        <mesh position={[0, 2.84, hoopCenterZ]}>
           <cylinderGeometry args={[0.22, 0.14, 0.42, 14, 1, true]} />
           <meshStandardMaterial
             color="#f8fafc"

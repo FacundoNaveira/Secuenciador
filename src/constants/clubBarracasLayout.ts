@@ -1,17 +1,18 @@
 export interface VenueDimensions {
-  readonly courtLengthZ: number; // 28 (eje Z: -14 a +14)
-  readonly courtWidthX: number; // 15 (eje X: -7.5 a +7.5)
-  readonly hallLengthZ: number; // 34 (incluye margen telón -Z y sillas público +Z)
-  readonly hallWidthX: number; // 21 (incluye perímetro azul + laterales)
-  readonly wallHeightY: number; // 7.2
-  readonly roofPeakHeightY: number; // 9.4
-  readonly curtainZ: number; // -14.2 (cabecera del telón negro)
-  readonly curtainWidthX: number; // 16.5
-  readonly curtainHeightY: number; // 4.6
-  readonly ledScreenWidthX: number; // 4.8
-  readonly ledScreenHeightY: number; // 2.8
-  readonly rightBalconyY: number; // 3.1 (altura del balcón derecho en voladizo)
+  readonly courtLengthZ: number; // 25.0 (eje Z: -12.5 a +12.5)
+  readonly courtWidthX: number; // 11.6 (eje X: -5.8 a +5.8)
+  readonly hallLengthZ: number; // 30.6 (incluye margen telón -Z y sillas público +Z)
+  readonly hallWidthX: number; // 21.2 (incluye perímetro azul + laterales)
+  readonly wallHeightY: number; // 8.8
+  readonly roofPeakHeightY: number; // 12.0
+  readonly curtainZ: number; // -11.3 (cabecera del telón negro)
+  readonly curtainWidthX: number; // 13.6
+  readonly curtainHeightY: number; // 4.8
+  readonly ledScreenWidthX: number; // 4.4
+  readonly ledScreenHeightY: number; // 2.7
+  readonly rightBalconyY: number; // 3.3 (altura del balcón derecho en voladizo)
   readonly leftTierStepHeight: number; // 0.55 (2 escalones altos en lateral izquierdo)
+  readonly operatorTableZ: number; // -9.1 (mesa de control cerca del telón)
 }
 
 export interface ClubPalette {
@@ -42,34 +43,35 @@ export const OVERHEAD_FLORON_LINGAS: readonly [
 ] = [
   {
     id: 'stage-linga',
-    z: -9.8,
-    y: 5.5,
-    spanWidthX: 17.6,
-    fixtureXs: [-5.6, -2.8, 0, 2.8, 5.6],
+    z: -9.2,
+    y: 5.8,
+    spanWidthX: 13.6,
+    fixtureXs: [-4.4, -2.2, 0, 2.2, 4.4],
   },
   {
     id: 'front-linga',
-    z: 10.2,
-    y: 5.5,
-    spanWidthX: 17.6,
-    fixtureXs: [-5.6, -2.8, 0, 2.8, 5.6],
+    z: 8.8,
+    y: 5.8,
+    spanWidthX: 13.6,
+    fixtureXs: [-4.4, -2.2, 0, 2.2, 4.4],
   },
 ];
 
 export const VENUE_DIMENSIONS: VenueDimensions = {
-  courtLengthZ: 28,
-  courtWidthX: 15,
-  hallLengthZ: 34,
-  hallWidthX: 24.6,
-  wallHeightY: 7.2,
-  roofPeakHeightY: 9.4,
-  curtainZ: -12.6,
-  curtainWidthX: 16.5,
-  curtainHeightY: 4.6,
-  ledScreenWidthX: 4.8,
-  ledScreenHeightY: 2.8,
-  rightBalconyY: 3.1,
+  courtLengthZ: 25.0,
+  courtWidthX: 11.6,
+  hallLengthZ: 30.6,
+  hallWidthX: 21.2,
+  wallHeightY: 8.8,
+  roofPeakHeightY: 12.0,
+  curtainZ: -11.3,
+  curtainWidthX: 13.6,
+  curtainHeightY: 4.8,
+  ledScreenWidthX: 4.4,
+  ledScreenHeightY: 2.7,
+  rightBalconyY: 3.3,
   leftTierStepHeight: 0.55,
+  operatorTableZ: -9.1,
 };
 
 export const CLUB_PALETTE: ClubPalette = {
