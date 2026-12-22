@@ -35,7 +35,7 @@ export const TOTAL_FLOOR_BULBS = 105 as const; // 15 * 7
 export const BOX_LENGTH_METERS = 2.9 as const;
 export const BOX_WIDTH_METERS = 0.26 as const;
 const BOX_CENTER_Y = 0.09;
-const BULB_WORLD_Y = 0.14;
+const BULB_WORLD_Y = 0.198;
 const BULB_STEP_METERS = BOX_LENGTH_METERS / LAMPS_PER_BOX;
 
 const LEFT_SIDE_CENTERS_Z: readonly number[] = [

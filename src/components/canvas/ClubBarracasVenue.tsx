@@ -119,7 +119,7 @@ export function ClubBarracasVenue({
       />
       <hemisphereLight
         intensity={showAmbientWorkLights ? 0.42 : 0.12}
-        color="#93c5fd"
+        color="#e2e8f0"
         groundColor="#1e1b18"
       />
 
@@ -531,11 +531,11 @@ export function ClubBarracasVenue({
           {linga.fixtureXs.map((fx) => (
             <group key={fx} position={[fx, -0.1, 0]}>
               <mesh>
-                <cylinderGeometry args={[0.14, 0.18, 0.16, 12]} />
+                <cylinderGeometry args={[0.14, 0.18, 0.23, 12]} />
                 <meshStandardMaterial color="#0f172a" roughness={0.7} />
               </mesh>
-              <mesh position={[0, -0.1, 0]}>
-                <sphereGeometry args={[0.075, 10, 10]} />
+              <mesh position={[0, -0.135, 0]}>
+                <sphereGeometry args={[0.085, 10, 10]} />
                 <meshStandardMaterial
                   color={floronesEnabled ? '#ffd58a' : '#334155'}
                   emissive={floronesEnabled ? '#ffb84d' : '#000000'}

@@ -71,9 +71,9 @@ const FRAGMENT_SHADER = /* glsl */ `
         float dirMask = smoothstep(-0.06, 0.35, dot(toFloor / max(distXZ, 0.001), inward));
 
         // 1. Baño difuso muy compacto al pie del cajón (no ensancha la luz en la cancha)
-        float nearDiff = 0.28 * exp(-(distXZ * distXZ) / (2.0 * 0.28 * 0.28)) * dirMask;
+        float nearDiff = 0.38 * exp(-(distXZ * distXZ) / (2.0 * 0.24 * 0.24)) * dirMask;
 
-        // 2. Línea/haz de reflejo angosta, larga e intensa alineada entre la bombita y el observador
+        // 2. Línea/haz de reflejo compacto, pegado al cajón (< 1.35 m) y bien intenso
         vec2 bulbToCam = cameraPosition.xz - bulbXZ;
         float camDistXZ = length(bulbToCam);
         vec2 rayDir = bulbToCam / max(camDistXZ, 0.001);
@@ -82,14 +82,14 @@ const FRAGMENT_SHADER = /* glsl */ `
 
         float streakSpec = 0.0;
         if (s > 0.0 && s < camDistXZ) {
-          float halfWidth = 0.042 + 0.014 * s;
+          float halfWidth = 0.048 + 0.030 * s;
           float lateralProfile = exp(-(perp * perp) / (2.0 * halfWidth * halfWidth));
-          float streakLen = 2.4 + 4.2 * pow(grazing, 1.35);
-          float longProfile = smoothstep(0.0, 0.16, s)
+          float streakLen = 0.34 + 0.28 * pow(grazing, 1.2);
+          float longProfile = smoothstep(0.0, 0.10, s)
             * exp(-s / streakLen)
-            * smoothstep(camDistXZ, max(0.2, camDistXZ - 0.7), s);
+            * (1.0 - smoothstep(0.28, 1.35, s));
           float inwardRayMask = smoothstep(-0.05, 0.28, dot(rayDir, inward));
-          streakSpec = lateralProfile * longProfile * inwardRayMask * (1.35 + 1.45 * pow(grazing, 1.4));
+          streakSpec = lateralProfile * longProfile * inwardRayMask * (1.95 + 1.65 * pow(grazing, 1.25));
         }
 
         totalDiffuse += woodAlbedo * vec3(1.0, 0.64, 0.16) * lvl * nearDiff;

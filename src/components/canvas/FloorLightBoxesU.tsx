@@ -31,10 +31,10 @@ const CHANNEL_CORE_COLORS: [THREE.Color, THREE.Color, THREE.Color, THREE.Color] 
  * 3 quads = 6 triangles = 18 vertices.
  */
 export function createAcrylicCoverGeometry(): THREE.BufferGeometry {
-  const hx = 0.075;
-  const hz = 0.075;
-  const yBottom = -0.045;
-  const yTop = 0.062;
+  const hx = 0.082;
+  const hz = 0.082;
+  const yBottom = -0.03;
+  const yTop = 0.092;
 
   const vertices = new Float32Array([
     // Top face (y = yTop)
@@ -175,7 +175,13 @@ export function FloorLightBoxesU({
         receiveShadow
       >
         <boxGeometry args={[BOX_LENGTH_METERS, 0.16, BOX_WIDTH_METERS]} />
-        <meshStandardMaterial color="#94a3b8" roughness={0.38} metalness={0.62} />
+        <meshStandardMaterial
+          color="#e4e4e7"
+          roughness={0.24}
+          metalness={0.26}
+          emissive="#d4d4d8"
+          emissiveIntensity={0.09}
+        />
       </instancedMesh>
 
       {/* 105 bombitas incandescentes cálidas limpias sin aura circular */}
@@ -196,7 +202,7 @@ export function FloorLightBoxesU({
         <meshStandardMaterial
           color="#e2e8f0"
           transparent
-          opacity={0.22}
+          opacity={0.26}
           roughness={0.08}
           metalness={0.12}
           depthWrite={false}
