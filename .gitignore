@@ -24,3 +24,10 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Web / Node / Vite / Testing
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
