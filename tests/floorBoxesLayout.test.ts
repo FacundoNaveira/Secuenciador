@@ -14,6 +14,7 @@ import {
 } from '@/constants/floorBoxesLayout';
 import type { ChannelThermalLevels } from '@/engine/filamentThermal';
 import { SceneCanvas } from '@/components/canvas/SceneCanvas';
+import { sanitizeMouseDelta } from '@/components/canvas/CameraRig';
 
 describe('floorBoxesLayout', () => {
   it('builds exactly 15 floor boxes (5 left + 4 front + 6 right) and 105 bulbs', () => {
@@ -65,12 +66,21 @@ describe('floorBoxesLayout', () => {
     });
   });
 
-  it('defines front, operator (rear-right +X, -Z), and top camera presets', () => {
+  it('defines front (at audience chair eye height), operator (rear-right +X, -Z), and top camera presets', () => {
     expect(CAMERA_PRESETS.front.position[2]).toBeGreaterThan(0);
+    expect(CAMERA_PRESETS.front.position[1]).toBeGreaterThanOrEqual(1.2);
+    expect(CAMERA_PRESETS.front.position[1]).toBeLessThan(2.2);
     expect(CAMERA_PRESETS.operator.position[0]).toBeGreaterThan(0);
     expect(CAMERA_PRESETS.operator.position[2]).toBeLessThan(0);
     expect(CAMERA_PRESETS.top.position[1]).toBeGreaterThan(9.5);
     expect(CAMERA_PRESETS.top.position[1]).toBeLessThan(11.2);
+  });
+
+  it('sanitizes Windows PointerLock warp spikes in sanitizeMouseDelta', () => {
+    expect(sanitizeMouseDelta(12, -8)).toEqual([12, -8]);
+    expect(sanitizeMouseDelta(600, -450)).toEqual([0, 0]);
+    expect(sanitizeMouseDelta(-95, 4)).toEqual([0, 0]);
+    expect(sanitizeMouseDelta(Number.NaN, 5)).toEqual([0, 0]);
   });
 
   it('ends the last right-side box at least 2.5m ahead of the operator table front edge', () => {

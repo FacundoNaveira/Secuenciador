@@ -1,7 +1,6 @@
 import {
   Component,
   memo,
-  useState,
   type ErrorInfo,
   type JSX,
   type MutableRefObject,
@@ -17,7 +16,7 @@ import type { ChannelThermalLevels } from '@/engine/filamentThermal';
 import { isWebGLAvailable } from '@/utils/webglSupport';
 import { ClubBarracasVenue } from './ClubBarracasVenue';
 import { FloorLightBoxesU } from './FloorLightBoxesU';
-import { CameraRig, type VirtualCursorPosition } from './CameraRig';
+import { CameraRig } from './CameraRig';
 
 const CANVAS_DPR: [number, number] = [1, 2];
 
@@ -100,9 +99,6 @@ export const SceneCanvas = memo(function SceneCanvas({
   showAmbientWorkLights = false,
   floronesEnabled = true,
 }: SceneCanvasProps): JSX.Element {
-  const [virtualCursor, setVirtualCursor] =
-    useState<VirtualCursorPosition | null>(null);
-
   if (!isWebGLAvailable()) {
     return <WebGLFallbackPanel />;
   }
@@ -131,21 +127,8 @@ export const SceneCanvas = memo(function SceneCanvas({
           <CameraRig
             activeCameraPreset={activeCameraPreset}
             onManualCameraInteract={onManualCameraInteract}
-            onVirtualCursorChange={setVirtualCursor}
           />
         </Canvas>
-        {virtualCursor && (
-          <div
-            data-testid="unity-virtual-cursor"
-            aria-hidden="true"
-            className="pointer-events-none absolute left-0 top-0 z-30 -translate-x-1/2 -translate-y-1/2"
-            style={{
-              transform: `translate3d(${virtualCursor.x}px, ${virtualCursor.y}px, 0)`,
-            }}
-          >
-            <div className="h-3.5 w-3.5 rounded-full border border-sky-300/90 bg-slate-950/60 shadow-[0_0_8px_rgba(56,189,248,0.65)]" />
-          </div>
-        )}
       </div>
     </CanvasErrorBoundary>
   );

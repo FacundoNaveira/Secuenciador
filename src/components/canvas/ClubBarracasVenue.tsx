@@ -465,21 +465,32 @@ export function ClubBarracasVenue({
         </mesh>
       </group>
 
-      {/* Aro Delantero Visible (+Z) — El aro trasero queda oculto detrás del telón en Z = -11.3 */}
+      {/* Aro Delantero Visible (+Z) — Montado con brazos/tensores superiores desde la pared frontal para despejar las sillas */}
       <group name="front-basketball-hoop">
-        {/* Base / columna exterior jirafa en Z = +13.35 con acolchado azul */}
-        <mesh position={[0, 0.15, 13.6]}>
-          <boxGeometry args={[1.1, 0.3, 1.4]} />
-          <meshStandardMaterial color={CLUB_PALETTE.deepClubBlue} roughness={0.75} />
-        </mesh>
-        <mesh position={[0, 1.85, 13.35]}>
-          <boxGeometry args={[0.36, 3.4, 0.36]} />
-          <meshStandardMaterial color={CLUB_PALETTE.perimeterBlue} roughness={0.65} />
-        </mesh>
-        {/* Brazo superior hacia el tablero en Z = +11.30 */}
-        <mesh position={[0, 3.45, 12.35]}>
-          <boxGeometry args={[0.18, 0.18, 2.1]} />
+        {/* Travesaño de anclaje trasero al tablero */}
+        <mesh position={[0, 3.45, 11.38]}>
+          <boxGeometry args={[1.18, 0.12, 0.12]} />
           <meshStandardMaterial color="#334155" metalness={0.6} roughness={0.4} />
+        </mesh>
+        {/* 2 Brazos metálicos superiores (Y = 3.45 -> Y = 4.25) anclados a la pared de cabecera (Z = +15.15) */}
+        <mesh
+          position={[-0.52, 3.85, 13.26]}
+          rotation={[-Math.atan2(0.8, 3.78), 0, 0]}
+        >
+          <boxGeometry args={[0.1, 0.1, 3.86]} />
+          <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.38} />
+        </mesh>
+        <mesh
+          position={[0.52, 3.85, 13.26]}
+          rotation={[-Math.atan2(0.8, 3.78), 0, 0]}
+        >
+          <boxGeometry args={[0.1, 0.1, 3.86]} />
+          <meshStandardMaterial color="#334155" metalness={0.65} roughness={0.38} />
+        </mesh>
+        {/* Placa de anclaje en pared de cabecera (+Z = 15.15) */}
+        <mesh position={[0, 4.25, 15.12]}>
+          <boxGeometry args={[1.35, 0.28, 0.08]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.6} roughness={0.45} />
         </mesh>
         {/* Tablero rectangular (1.80 m x 1.05 m) */}
         <mesh position={[0, 3.35, 11.3]}>

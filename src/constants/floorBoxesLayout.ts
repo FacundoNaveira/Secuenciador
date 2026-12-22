@@ -135,9 +135,9 @@ export const CAMERA_PRESETS: Readonly<
   front: {
     id: 'front',
     label: 'Frente (Público)',
-    description: 'Vista desde la cabecera del público viendo toda la U y el telón',
-    position: [0, 4.6, 14.3],
-    target: [0, 1.0, -3.0],
+    description: 'Vista desde la cabecera del público en las sillas mirando por debajo del aro hacia la U y el telón',
+    position: [0, 1.62, 13.85],
+    target: [0, 1.15, -4.5],
   },
   operator: {
     id: 'operator',

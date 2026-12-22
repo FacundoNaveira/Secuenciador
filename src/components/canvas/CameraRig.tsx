@@ -6,15 +6,9 @@ import {
   type CameraPresetId,
 } from '@/constants/floorBoxesLayout';
 
-export interface VirtualCursorPosition {
-  readonly x: number;
-  readonly y: number;
-}
-
 export interface CameraRigProps {
   readonly activeCameraPreset: CameraPresetId;
   readonly onManualCameraInteract: () => void;
-  readonly onVirtualCursorChange?: (cursor: VirtualCursorPosition | null) => void;
 }
 
 export interface SphericalAngles {
@@ -104,6 +98,24 @@ export function wrapCursorCoordinate(value: number, span: number): number {
   return ((value % span) + span) % span;
 }
 
+export function sanitizeMouseDelta(
+  dx: number,
+  dy: number,
+  maxAbsDelta = 85
+): readonly [number, number] {
+  if (
+    !Number.isFinite(dx) ||
+    !Number.isFinite(dy) ||
+    !Number.isFinite(maxAbsDelta) ||
+    maxAbsDelta <= 0 ||
+    Math.abs(dx) > maxAbsDelta ||
+    Math.abs(dy) > maxAbsDelta
+  ) {
+    return [0, 0];
+  }
+  return [dx, dy];
+}
+
 export function clampCameraPosition(
   x: number,
   y: number,
@@ -133,16 +145,12 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export function CameraRig({
   activeCameraPreset,
   onManualCameraInteract,
-  onVirtualCursorChange,
 }: CameraRigProps): null {
   const { camera, gl } = useThree();
   const isTransitioningRef = useRef(false);
   const isDraggingRef = useRef(false);
-  const hasDraggedRef = useRef(false);
-  const pointerLockRequestedRef = useRef(false);
-  const dragOriginRef = useRef({ x: 0, y: 0 });
-  const lastPointerRef = useRef({ x: 0, y: 0 });
-  const virtualCursorRef = useRef({ x: 0, y: 0 });
+  const skipNextMoveSpikeRef = useRef(false);
+  const lastClientRef = useRef({ x: 0, y: 0 });
   const pressedKeysRef = useRef<Set<string>>(new Set());
 
   const initialPreset = CAMERA_PRESETS.front;
@@ -158,9 +166,6 @@ export function CameraRig({
 
   const onManualInteractRef = useRef(onManualCameraInteract);
   onManualInteractRef.current = onManualCameraInteract;
-
-  const onVirtualCursorChangeRef = useRef(onVirtualCursorChange);
-  onVirtualCursorChangeRef.current = onVirtualCursorChange;
 
   useEffect(() => {
     camera.rotation.order = 'YXZ';
@@ -198,94 +203,67 @@ export function CameraRig({
       }
     };
 
-    const handlePointerDown = (e: PointerEvent) => {
+    const handleMouseDown = (e: MouseEvent) => {
       if (e.button !== 0 && e.button !== 2) {
         return;
       }
       isDraggingRef.current = true;
-      hasDraggedRef.current = false;
-      pointerLockRequestedRef.current = false;
-      dragOriginRef.current = { x: e.clientX, y: e.clientY };
-      lastPointerRef.current = { x: e.clientX, y: e.clientY };
-
-      const rect = domElement.getBoundingClientRect();
-      virtualCursorRef.current = {
-        x: wrapCursorCoordinate(e.clientX - rect.left, rect.width),
-        y: wrapCursorCoordinate(e.clientY - rect.top, rect.height),
-      };
-
-      if (typeof domElement.setPointerCapture === 'function') {
-        try {
-          domElement.setPointerCapture(e.pointerId);
-        } catch {
-          // Ignore if pointer capture is unavailable in synthetic tests
-        }
-      }
+      lastClientRef.current = { x: e.clientX, y: e.clientY };
+      skipNextMoveSpikeRef.current = true;
       isTransitioningRef.current = false;
       notifyManualInteraction();
+
+      if (typeof domElement.requestPointerLock === 'function') {
+        try {
+          Promise.resolve(domElement.requestPointerLock()).catch(() => {});
+        } catch {
+          // Ignore pointer lock rejections in headless/synthetic environments
+        }
+      }
     };
 
-    const handlePointerMove = (e: PointerEvent) => {
+    const handlePointerLockChange = () => {
+      skipNextMoveSpikeRef.current = true;
+    };
+
+    const handleWindowMouseMove = (e: MouseEvent) => {
       if (!isDraggingRef.current) {
         return;
-      }
-
-      if (!hasDraggedRef.current) {
-        const dist = Math.hypot(
-          e.clientX - dragOriginRef.current.x,
-          e.clientY - dragOriginRef.current.y
-        );
-        if (dist > 2) {
-          hasDraggedRef.current = true;
-          if (
-            !pointerLockRequestedRef.current &&
-            typeof domElement.requestPointerLock === 'function'
-          ) {
-            pointerLockRequestedRef.current = true;
-            try {
-              Promise.resolve(domElement.requestPointerLock()).catch(() => {});
-            } catch {
-              // Ignore pointer lock rejections in headless/synthetic environments
-            }
-          }
-        }
       }
 
       const isPointerLocked =
         typeof document !== 'undefined' &&
         document.pointerLockElement === domElement;
 
-      const dx = isPointerLocked
+      const rawDx = isPointerLocked
         ? e.movementX
-        : e.clientX - lastPointerRef.current.x;
-      const dy = isPointerLocked
+        : e.clientX - lastClientRef.current.x;
+      const rawDy = isPointerLocked
         ? e.movementY
-        : e.clientY - lastPointerRef.current.y;
-      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+        : e.clientY - lastClientRef.current.y;
+      lastClientRef.current = { x: e.clientX, y: e.clientY };
+
+      if (skipNextMoveSpikeRef.current) {
+        skipNextMoveSpikeRef.current = false;
+        if (Math.abs(rawDx) > 28 || Math.abs(rawDy) > 28) {
+          return;
+        }
+      }
+
+      const [dx, dy] = sanitizeMouseDelta(rawDx, rawDy);
+      if (dx === 0 && dy === 0) {
+        return;
+      }
 
       yawRef.current -= dx * MOUSE_SENSITIVITY;
       pitchRef.current = clampPitch(pitchRef.current - dy * MOUSE_SENSITIVITY);
       camera.rotation.set(pitchRef.current, yawRef.current, 0, 'YXZ');
-
-      if (hasDraggedRef.current) {
-        const rect = domElement.getBoundingClientRect();
-        if (rect.width > 0 && rect.height > 0) {
-          const nextCursor = {
-            x: wrapCursorCoordinate(virtualCursorRef.current.x + dx, rect.width),
-            y: wrapCursorCoordinate(virtualCursorRef.current.y + dy, rect.height),
-          };
-          virtualCursorRef.current = nextCursor;
-          onVirtualCursorChangeRef.current?.(nextCursor);
-        }
-      }
     };
 
     const stopDragging = () => {
       isDraggingRef.current = false;
-      hasDraggedRef.current = false;
-      pointerLockRequestedRef.current = false;
+      skipNextMoveSpikeRef.current = false;
       releasePointerLock();
-      onVirtualCursorChangeRef.current?.(null);
     };
 
     const handleContextMenu = (e: MouseEvent) => {
@@ -332,32 +310,29 @@ export function CameraRig({
       stopDragging();
     };
 
-    domElement.addEventListener('pointerdown', handlePointerDown);
-    domElement.addEventListener('pointermove', handlePointerMove);
-    domElement.addEventListener('pointerup', stopDragging);
-    domElement.addEventListener('pointercancel', stopDragging);
-    domElement.addEventListener('lostpointercapture', stopDragging);
+    domElement.addEventListener('mousedown', handleMouseDown);
     domElement.addEventListener('contextmenu', handleContextMenu);
     domElement.addEventListener('wheel', handleWheel, { passive: false });
 
+    document.addEventListener('pointerlockchange', handlePointerLockChange);
+    window.addEventListener('mousemove', handleWindowMouseMove);
+    window.addEventListener('mouseup', stopDragging);
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
     window.addEventListener('blur', handleWindowBlur);
 
     return () => {
-      domElement.removeEventListener('pointerdown', handlePointerDown);
-      domElement.removeEventListener('pointermove', handlePointerMove);
-      domElement.removeEventListener('pointerup', stopDragging);
-      domElement.removeEventListener('pointercancel', stopDragging);
-      domElement.removeEventListener('lostpointercapture', stopDragging);
+      domElement.removeEventListener('mousedown', handleMouseDown);
       domElement.removeEventListener('contextmenu', handleContextMenu);
       domElement.removeEventListener('wheel', handleWheel);
 
+      document.removeEventListener('pointerlockchange', handlePointerLockChange);
+      window.removeEventListener('mousemove', handleWindowMouseMove);
+      window.removeEventListener('mouseup', stopDragging);
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
       window.removeEventListener('blur', handleWindowBlur);
       releasePointerLock();
-      onVirtualCursorChangeRef.current?.(null);
     };
   }, [camera, gl]);
 
